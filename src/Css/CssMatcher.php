@@ -677,13 +677,14 @@ final class CssMatcher
     break;
 
    case 'border':
+    $bs = self::borderStyleKeyword($val);
     if (
      $val === 'true' || $val === '1' || str_contains($val, 'solid') || str_contains($val, '1px')
      || str_contains($val, 'double') || str_contains($val, 'dashed') || str_contains($val, 'dotted')
+     || ($bs !== '' && $bs !== 'none' && $bs !== 'hidden')
     ) {
      $s->border = true;
     }
-    $bs = self::borderStyleKeyword($val);
     if ($bs !== '') {
      $s->borderStyle = $bs;
     }
@@ -699,14 +700,25 @@ final class CssMatcher
     break;
 
    case 'border-top':
-    $s->borderTop = $val === 'true' || $val === '1' || str_contains($val, 'solid');
+    $bs = self::borderStyleKeyword($val);
+    $s->borderTop = $val === 'true' || $val === '1' || str_contains($val, 'solid') || ($bs !== '' && $bs !== 'none' && $bs !== 'hidden');
+    if ($bs !== '' && $bs !== 'solid') {
+     $s->borderStyle = $bs;
+    }
     break;
    case 'border-bottom':
-    $s->borderBottom = $val === 'true' || $val === '1' || str_contains($val, 'solid');
+    $bs = self::borderStyleKeyword($val);
+    $s->borderBottom = $val === 'true' || $val === '1' || str_contains($val, 'solid') || ($bs !== '' && $bs !== 'none' && $bs !== 'hidden');
+    if ($bs !== '' && $bs !== 'solid') {
+     $s->borderStyle = $bs;
+    }
     break;
    case 'border-left':
-    $s->borderLeft = $val === 'true' || $val === '1' || str_contains($val, 'solid');
-    if (self::borderWidthIsThick($val) || str_contains($val, 'thick')) {
+    $bs = self::borderStyleKeyword($val);
+    $s->borderLeft = $val === 'true' || $val === '1' || str_contains($val, 'solid') || ($bs !== '' && $bs !== 'none' && $bs !== 'hidden');
+    if ($bs !== '' && $bs !== 'solid') {
+     $s->borderStyle = $bs;
+    } elseif (self::borderWidthIsThick($val) || str_contains($val, 'thick')) {
      $s->borderStyle = 'thick';
     }
     foreach (preg_split('/\s+/', $val, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
@@ -717,7 +729,11 @@ final class CssMatcher
     }
     break;
    case 'border-right':
-    $s->borderRight = $val === 'true' || $val === '1' || str_contains($val, 'solid');
+    $bs = self::borderStyleKeyword($val);
+    $s->borderRight = $val === 'true' || $val === '1' || str_contains($val, 'solid') || ($bs !== '' && $bs !== 'none' && $bs !== 'hidden');
+    if ($bs !== '' && $bs !== 'solid') {
+     $s->borderStyle = $bs;
+    }
     break;
 
    case 'border-radius':
@@ -897,7 +913,7 @@ final class CssMatcher
     break;
 
    case 'border-width':
-    if (self::borderWidthIsThick($val)) {
+    if (($s->borderStyle === '' || $s->borderStyle === 'solid') && self::borderWidthIsThick($val)) {
      $s->borderStyle = 'thick';
     }
     break;
@@ -969,7 +985,7 @@ final class CssMatcher
 
  public static function borderStyleKeyword(string $val): string
  {
-  foreach (['outer-half-block', 'inner-half-block', 'block', 'markdown', 'ascii', 'double', 'dashed', 'dotted', 'hidden', 'none', 'solid'] as $kw) {
+  foreach (['outer-half-block', 'inner-half-block', 'background', 'block', 'markdown', 'ascii', 'double', 'dashed', 'dotted', 'hidden', 'none', 'solid'] as $kw) {
    if (str_contains($val, $kw)) {
     return $kw;
    }

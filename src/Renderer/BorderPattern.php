@@ -120,7 +120,7 @@ final readonly class BorderPattern
                 middleTop: '+',
                 middleBottom: '+'
             ),
-            'hidden', 'none' => new self(
+            'background', 'hidden', 'none' => new self(
                 top: ' ',
                 bottom: ' ',
                 left: ' ',

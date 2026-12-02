@@ -183,4 +183,36 @@ final class CssPipelineTest extends TestCase
         $this->assertStringContainsString('<h1>Heading</h1>', $html);
         $this->assertStringContainsString('<div class="alert">Raw HTML</div>', $html);
     }
+
+    public function testBackgroundBorderStyleRendersSpaceWithBackgroundColor(): void
+    {
+        $css = 'pre { border-left: 3px solid !important; border-style: background !important; border-left-color: #7aa2f7 !important; white-space: pre-wrap !important; }';
+        $html = '<pre>ssh gickers.sh repo deploy domain add my-app main my-app.example.com --service web --port 80</pre>';
+
+        $doc = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $pre = $doc->getElementsByTagName('pre')->item(0);
+        $this->assertNotNull($pre);
+
+        $matcher = new CssMatcher('tokyonight', [$css]);
+        $style = $matcher->computeStyleForNode($pre, 60);
+        $this->assertTrue($style->borderLeft);
+        $this->assertSame('background', $style->borderStyle);
+        $this->assertSame('#7aa2f7', $style->borderLeftColor);
+
+        $termstrap = new \Termstrap\Termstrap();
+        $out = $termstrap->render($html, [
+            'width' => 60,
+            'theme' => 'tokyonight',
+            'stylesheets' => [$css],
+            'wrap_code' => true,
+        ]);
+
+        // Border is rendered as a space with #7aa2f7 (122, 162, 247) background color
+        $this->assertStringContainsString("\x1b[48;2;122;162;247m \x1b[m", $out);
+        // No box-drawing border characters pollute copy-paste
+        $plain = Util::stripAnsi($out);
+        $this->assertStringNotContainsString('┃', $plain);
+        $this->assertStringNotContainsString('│', $plain);
+        $this->assertStringContainsString('--service web --port 80', $plain);
+    }
 }

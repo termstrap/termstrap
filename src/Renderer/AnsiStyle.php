@@ -231,10 +231,18 @@ final class AnsiStyle
         $bottomColor = $s->borderBottomColor !== '' ? $s->borderBottomColor : (isset($s->borderBlend[1]) ? $s->borderBlend[1] : $defaultBorderColor);
         $leftColor = $s->borderLeftColor !== '' ? $s->borderLeftColor : $defaultBorderColor;
         $bgEscape = $s->bgColor !== '' ? Color::bgEscape($s->bgColor) : '';
+        $isBgBorder = $s->borderStyle === 'background';
 
-        $styleBorderPart = function (string $text, string $fgColor) use ($bgEscape): string {
+        $styleBorderPart = function (string $text, string $fgColor) use ($bgEscape, $isBgBorder): string {
             if ($text === '') {
                 return '';
+            }
+            if ($isBgBorder) {
+                $bg = $fgColor !== '' ? Color::bgEscape($fgColor) : $bgEscape;
+                if ($bg === '') {
+                    return $text;
+                }
+                return $bg . $text . "\x1b[m";
             }
             $fg = $fgColor !== '' ? Color::fgEscape($fgColor) : '';
             if ($fg === '' && $bgEscape === '') {
@@ -255,13 +263,17 @@ final class AnsiStyle
             $leftH = array_slice($gradient, ($totalW + 2) * 2 + $h, $h);
             $leftGrad = array_reverse($leftH);
 
-            $styleRunes = function (string $text, array $grad) use ($bgEscape): string {
+            $styleRunes = function (string $text, array $grad) use ($bgEscape, $isBgBorder): string {
                 $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
                 $out = '';
                 foreach ($chars as $idx => $ch) {
                     $c = $grad[$idx] ?? ($grad[0] ?? [255, 255, 255]);
-                    $fg = sprintf("\x1b[38;2;%d;%d;%dm", $c[0], $c[1], $c[2]);
-                    $out .= $fg . $bgEscape . $ch . "\x1b[m";
+                    if ($isBgBorder) {
+                        $out .= sprintf("\x1b[48;2;%d;%d;%dm", $c[0], $c[1], $c[2]) . $ch . "\x1b[m";
+                    } else {
+                        $fg = sprintf("\x1b[38;2;%d;%d;%dm", $c[0], $c[1], $c[2]);
+                        $out .= $fg . $bgEscape . $ch . "\x1b[m";
+                    }
                 }
                 return $out;
             };
@@ -279,8 +291,16 @@ final class AnsiStyle
             foreach ($lines as $i => $line) {
                 $cLeft = $leftGrad[$i] ?? ($leftGrad[0] ?? [255, 255, 255]);
                 $cRight = $rightGrad[$i] ?? ($rightGrad[0] ?? [255, 255, 255]);
-                $leftStr = $hasLeft ? sprintf("\x1b[38;2;%d;%d;%dm", $cLeft[0], $cLeft[1], $cLeft[2]) . $bgEscape . $pattern->left . "\x1b[m" : '';
-                $rightStr = $hasRight ? sprintf("\x1b[38;2;%d;%d;%dm", $cRight[0], $cRight[1], $cRight[2]) . $bgEscape . $pattern->right . "\x1b[m" : '';
+                $leftStr = $hasLeft
+                    ? ($isBgBorder
+                        ? sprintf("\x1b[48;2;%d;%d;%dm", $cLeft[0], $cLeft[1], $cLeft[2]) . $pattern->left . "\x1b[m"
+                        : sprintf("\x1b[38;2;%d;%d;%dm", $cLeft[0], $cLeft[1], $cLeft[2]) . $bgEscape . $pattern->left . "\x1b[m")
+                    : '';
+                $rightStr = $hasRight
+                    ? ($isBgBorder
+                        ? sprintf("\x1b[48;2;%d;%d;%dm", $cRight[0], $cRight[1], $cRight[2]) . $pattern->right . "\x1b[m"
+                        : sprintf("\x1b[38;2;%d;%d;%dm", $cRight[0], $cRight[1], $cRight[2]) . $bgEscape . $pattern->right . "\x1b[m")
+                    : '';
                 $result[] = $leftStr . $line . $rightStr;
             }
 
