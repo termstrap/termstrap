@@ -39,6 +39,7 @@ final class DocumentRenderer
   $linkMode = (string) ($options['link_mode'] ?? Links::MODE_OSC8);
   $disableHyperlinks = (bool) ($options['disable_hyperlinks'] ?? false);
   $disableSyntaxHighlight = (bool) ($options['disable_syntax_highlight'] ?? false);
+  $textSizing = strtolower(trim((string) ($options['text_sizing'] ?? 'none')));
   $step = (int) ($options['step'] ?? 0);
 
   if ($isMarkdown) {
@@ -123,6 +124,7 @@ final class DocumentRenderer
    'linkMode' => $linkMode,
    'disableHyperlinks' => $disableHyperlinks,
    'disableSyntaxHighlight' => $disableSyntaxHighlight,
+   'textSizing' => $textSizing,
    'step' => $step,
    'headingMarkerColor' => $headingMarkerColor,
    'heading1Marker' => $heading1Marker,
@@ -369,7 +371,15 @@ final class DocumentRenderer
     $wrapped = str_replace("\u{00a0}", ' ', $wrapped);
 
     $lvl = HeadingDecorator::headingLevel($node->tag);
-    if ($lvl > 0) {
+    $kittySized = false;
+    if ($ctx['textSizing'] === 'kitty') {
+     $scale = TextSizing::scaleForNode($node->tag, $node->style);
+     if (TextSizing::kittySpecForScale($scale) !== null) {
+      $wrapped = TextSizing::applyKitty($wrapped, $scale);
+      $kittySized = true;
+     }
+    }
+    if ($lvl > 0 && !$kittySized) {
      $hColor = $ctx['headingMarkerColor'];
      if ($lvl === 6 && $ctx['heading6MarkerColor'] !== '') {
       $hColor = $ctx['heading6MarkerColor'];
