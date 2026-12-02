@@ -194,14 +194,32 @@ final class DocumentRenderer
 
   if ($node->tag === 'pre') {
    $text = $node->text;
+   $wrapCode = (bool) ($ctx['options']['wrap_code'] ?? false);
+   $shouldWrap = $wrapCode || in_array($node->style->whiteSpace, ['pre-wrap', 'normal', 'break-spaces'], true);
+   $preWrapped = false;
+   if ($shouldWrap && $node->contentWidth > 0 && CodeWrapper::supportsLanguage($node->lang)) {
+    $text = CodeWrapper::wrap($text, $node->contentWidth, $node->lang);
+    $preWrapped = true;
+   }
    if (!$ctx['disableSyntaxHighlight']) {
     $vars = $ctx['matcher']->preprocessor !== null ? $ctx['matcher']->preprocessor->globalVars : [];
     $text = CodeHighlighter::highlight($text, $node->lang, $vars);
    }
-   $wrapCode = (bool) ($ctx['options']['wrap_code'] ?? false);
-   $shouldWrap = $wrapCode || in_array($node->style->whiteSpace, ['pre-wrap', 'normal', 'break-spaces'], true);
    if ($shouldWrap && $node->contentWidth > 0) {
-    $text = TextWrapper::wrapText($text, $node->contentWidth);
+    if (!$preWrapped) {
+     $text = TextWrapper::wrapText($text, $node->contentWidth);
+    } else {
+     // Fallback wrap only for individual lines that still exceed contentWidth (e.g. a single huge URL)
+     $wrappedLines = [];
+     foreach (explode("\n", $text) as $hlLine) {
+      if (Util::visualWidth($hlLine) > $node->contentWidth) {
+       $wrappedLines[] = TextWrapper::wrapText($hlLine, $node->contentWidth);
+      } else {
+       $wrappedLines[] = $hlLine;
+      }
+     }
+     $text = implode("\n", $wrappedLines);
+    }
    }
    return AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $text, $ctx['step']);
   }
