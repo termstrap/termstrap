@@ -134,12 +134,22 @@ final class AnsiStyle
                 $topLineW = $targetInnerWidth > 0 ? max(1, $targetInnerWidth - (($s->border || $s->borderLeft ? 1 : 0) + ($s->border || $s->borderRight ? 1 : 0))) : 0;
                 $topLines = array_fill(0, $s->paddingTop, $padWhitespace($topLineW));
                 array_unshift($lines, ...$topLines);
+            } elseif ($s->paddingTopHalf && $s->bgColor !== '') {
+                $topLineW = $targetInnerWidth > 0
+                    ? max(1, $targetInnerWidth - (($s->border || $s->borderLeft ? 1 : 0) + ($s->border || $s->borderRight ? 1 : 0)))
+                    : max(1, Util::visualWidth($lines[0] ?? ''));
+                array_unshift($lines, Color::fgEscape($s->bgColor) . str_repeat('▄', $topLineW) . "\x1b[m");
             }
 
             if ($s->paddingBottom > 0) {
                 $botLineW = $targetInnerWidth > 0 ? max(1, $targetInnerWidth - (($s->border || $s->borderLeft ? 1 : 0) + ($s->border || $s->borderRight ? 1 : 0))) : 0;
                 $bottomLines = array_fill(0, $s->paddingBottom, $padWhitespace($botLineW));
                 array_push($lines, ...$bottomLines);
+            } elseif ($s->paddingBottomHalf && $s->bgColor !== '') {
+                $botLineW = $targetInnerWidth > 0
+                    ? max(1, $targetInnerWidth - (($s->border || $s->borderLeft ? 1 : 0) + ($s->border || $s->borderRight ? 1 : 0)))
+                    : max(1, Util::visualWidth($lines[count($lines) - 1] ?? ''));
+                array_push($lines, Color::fgEscape($s->bgColor) . str_repeat('▀', $botLineW) . "\x1b[m");
             }
         }
 
@@ -328,9 +338,18 @@ final class AnsiStyle
         }
 
         // Side borders
-        foreach ($lines as $line) {
-            $leftStr = $hasLeft ? $styleBorderPart($pattern->left, $leftColor) : '';
-            $rightStr = $hasRight ? $styleBorderPart($pattern->right, $rightColor) : '';
+        $lineCount = count($lines);
+        foreach ($lines as $idx => $line) {
+            if ($isBgBorder && $s->paddingTopHalf && !$hasTop && $idx === 0) {
+                $leftStr = $hasLeft ? ($leftColor !== '' ? Color::fgEscape($leftColor) . "▄\x1b[m" : '▄') : '';
+                $rightStr = $hasRight ? ($rightColor !== '' ? Color::fgEscape($rightColor) . "▄\x1b[m" : '▄') : '';
+            } elseif ($isBgBorder && $s->paddingBottomHalf && !$hasBottom && $idx === $lineCount - 1) {
+                $leftStr = $hasLeft ? ($leftColor !== '' ? Color::fgEscape($leftColor) . "▀\x1b[m" : '▀') : '';
+                $rightStr = $hasRight ? ($rightColor !== '' ? Color::fgEscape($rightColor) . "▀\x1b[m" : '▀') : '';
+            } else {
+                $leftStr = $hasLeft ? $styleBorderPart($pattern->left, $leftColor) : '';
+                $rightStr = $hasRight ? $styleBorderPart($pattern->right, $rightColor) : '';
+            }
             $result[] = $leftStr . $line . $rightStr;
         }
 

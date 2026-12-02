@@ -17,6 +17,8 @@ final class ComputedStyle
     // Paddings (terminal cells/lines)
     public int $paddingTop = 0;
     public int $paddingBottom = 0;
+    public bool $paddingTopHalf = false;
+    public bool $paddingBottomHalf = false;
     public int $paddingLeft = 0;
     public int $paddingRight = 0;
 
@@ -50,6 +52,8 @@ final class ComputedStyle
     public array $bgGradient = [];
 
     // Typography
+    public float $fontSize = 1.0;
+    public bool $fontSizeSet = false;
     public bool $bold = false;
     public bool $boldSet = false;
     public bool $italic = false;

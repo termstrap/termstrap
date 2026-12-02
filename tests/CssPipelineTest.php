@@ -215,4 +215,33 @@ final class CssPipelineTest extends TestCase
         $this->assertStringNotContainsString('│', $plain);
         $this->assertStringContainsString('--service web --port 80', $plain);
     }
+
+    public function testHalfLineVerticalPaddingRendersHalfBlockCaps(): void
+    {
+        $css = 'pre { padding: 0.5 2 !important; border-left: 3px solid !important; border-style: background !important; border-left-color: #7aa2f7 !important; background-color: #1a1b26 !important; }';
+        $html = '<pre>ssh codes.sh</pre>';
+
+        $termstrap = new \Termstrap\Termstrap();
+        $out = $termstrap->render($html, [
+            'width' => 40,
+            'theme' => 'tokyonight',
+            'stylesheets' => [$css],
+        ]);
+
+        $nonEmpty = array_values(array_filter(
+            explode("\n", $out),
+            static fn(string $l): bool => trim(Util::stripAnsi($l)) !== '',
+        ));
+
+        $this->assertGreaterThanOrEqual(3, count($nonEmpty));
+        // Top cap: half-block ▄ with border color + code bg color (no bg escape -> transparent top half)
+        $this->assertStringContainsString("\x1b[38;2;122;162;247m▄\x1b[m", $nonEmpty[0]);
+        $this->assertStringContainsString("\x1b[38;2;26;27;38m▄", $nonEmpty[0]);
+        // Middle line: normal code line with background border
+        $this->assertStringContainsString("\x1b[48;2;122;162;247m \x1b[m", $nonEmpty[1]);
+        // Bottom cap: half-block ▀
+        $last = $nonEmpty[count($nonEmpty) - 1];
+        $this->assertStringContainsString("\x1b[38;2;122;162;247m▀\x1b[m", $last);
+        $this->assertStringContainsString("\x1b[38;2;26;27;38m▀", $last);
+    }
 }

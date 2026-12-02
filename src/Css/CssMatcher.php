@@ -650,12 +650,38 @@ final class CssMatcher
 
    case 'padding':
     [$s->paddingTop, $s->paddingRight, $s->paddingBottom, $s->paddingLeft] = Units::resolveBox4D($val, $ctx);
+    $pFields = preg_split('/\s+/', trim($val), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $topToken = $pFields[0] ?? '';
+    $botToken = match (count($pFields)) {
+     1, 2 => $pFields[0] ?? '',
+     default => $pFields[2] ?? '',
+    };
+    $s->paddingTopHalf = Units::isHalfLineVertical($topToken, $ctx);
+    $s->paddingBottomHalf = Units::isHalfLineVertical($botToken, $ctx);
+    if ($s->paddingTopHalf) {
+     $s->paddingTop = 0;
+    }
+    if ($s->paddingBottomHalf) {
+     $s->paddingBottom = 0;
+    }
     break;
    case 'padding-top':
-    $s->paddingTop = Units::resolveLength($val, Axis::Y, $ctx);
+    if (Units::isHalfLineVertical($val, $ctx)) {
+     $s->paddingTop = 0;
+     $s->paddingTopHalf = true;
+    } else {
+     $s->paddingTop = Units::resolveLength($val, Axis::Y, $ctx);
+     $s->paddingTopHalf = false;
+    }
     break;
    case 'padding-bottom':
-    $s->paddingBottom = Units::resolveLength($val, Axis::Y, $ctx);
+    if (Units::isHalfLineVertical($val, $ctx)) {
+     $s->paddingBottom = 0;
+     $s->paddingBottomHalf = true;
+    } else {
+     $s->paddingBottom = Units::resolveLength($val, Axis::Y, $ctx);
+     $s->paddingBottomHalf = false;
+    }
     break;
    case 'padding-left':
     $s->paddingLeft = Units::resolveLength($val, Axis::X, $ctx);
@@ -669,7 +695,9 @@ final class CssMatcher
     break;
 
    case 'font-size':
-    [$bold] = Units::resolveFontSize($val, $ctx->rootFontSize);
+    [$bold, $dim, $scale] = Units::resolveFontSize($val, $ctx->rootFontSize);
+    $s->fontSize = $scale;
+    $s->fontSizeSet = true;
     if ($bold && !$s->boldSet) {
      $s->bold = true;
      $s->boldSet = true;

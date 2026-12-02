@@ -174,6 +174,40 @@ final class Units
  }
 
  /**
+  * Returns true when a vertical CSS length represents roughly half a terminal
+  * row (e.g. `0.5`, `0.5em`, `0.5rem`, `8px`), enabling half-block (`▄`/`▀`)
+  * sub-line vertical padding.
+  */
+ public static function isHalfLineVertical(string $val, UnitContext $ctx): bool
+ {
+  $val = trim($val);
+  if ($val === '' || $val === 'auto' || $val === 'inherit' || $val === 'initial') {
+   return false;
+  }
+
+  if (is_numeric($val)) {
+   $f = (float) $val;
+   return $f >= 0.35 && $f <= 0.75;
+  }
+
+  [$numPart, $unitPart] = self::splitNumberAndUnit($val);
+  if ($numPart === '' || !is_numeric($numPart)) {
+   return false;
+  }
+
+  $num = (float) $numPart;
+  $rootFS = $ctx->rootFontSize > 0 ? $ctx->rootFontSize : 16.0;
+  $lines = match (strtolower($unitPart)) {
+   'px' => $num / $rootFS,
+   'rem', 'em' => $num,
+   'pt' => ($num * (96.0 / 72.0)) / $rootFS,
+   default => 0.0,
+  };
+
+  return $lines >= 0.35 && $lines <= 0.75;
+ }
+
+ /**
   * @return array{0: int, 1: int, 2: int, 3: int} (top, right, bottom, left)
   */
  public static function resolveBox4D(string $val, UnitContext $ctx): array
