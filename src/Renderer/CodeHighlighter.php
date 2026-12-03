@@ -95,4 +95,90 @@ final class CodeHighlighter
    return $code;
   }
  }
+
+ private const BY_EXTENSION = [
+  'php' => 'php',
+  'phtml' => 'php',
+  'inc' => 'php',
+  'js' => 'js',
+  'mjs' => 'js',
+  'cjs' => 'js',
+  'ts' => 'ts',
+  'mts' => 'ts',
+  'cts' => 'ts',
+  'jsx' => 'jsx',
+  'tsx' => 'tsx',
+  'go' => 'go',
+  'rs' => 'rust',
+  'py' => 'python',
+  'rb' => 'ruby',
+  'java' => 'java',
+  'kt' => 'kotlin',
+  'kts' => 'kotlin',
+  'swift' => 'swift',
+  'c' => 'c',
+  'h' => 'c',
+  'cpp' => 'cpp',
+  'cc' => 'cpp',
+  'cxx' => 'cpp',
+  'hpp' => 'cpp',
+  'hh' => 'cpp',
+  'cs' => 'csharp',
+  'gd' => 'gdscript',
+  'css' => 'css',
+  'scss' => 'scss',
+  'html' => 'html',
+  'htm' => 'html',
+  'vue' => 'vue',
+  'svelte' => 'svelte',
+  'twig' => 'twig',
+  'xml' => 'xml',
+  'svg' => 'xml',
+  'xsd' => 'xml',
+  'xlf' => 'xml',
+  'json' => 'json',
+  'yaml' => 'yaml',
+  'yml' => 'yaml',
+  'neon' => 'yaml',
+  'toml' => 'toml',
+  'ini' => 'ini',
+  'cfg' => 'ini',
+  'sql' => 'sql',
+  'graphql' => 'graphql',
+  'gql' => 'graphql',
+  'sh' => 'bash',
+  'bash' => 'bash',
+  'zsh' => 'bash',
+  'md' => 'markdown',
+  'markdown' => 'markdown',
+  'diff' => 'diff',
+  'patch' => 'diff',
+  'tf' => 'terraform',
+  'env' => 'dotenv',
+ ];
+
+ private const BY_BASENAME = [
+  'dockerfile' => 'dockerfile',
+  'containerfile' => 'dockerfile',
+  'makefile' => 'bash',
+  '.env' => 'dotenv',
+  '.htaccess' => 'apache',
+ ];
+
+ public static function languageFor(string $path): ?string
+ {
+  $base = strtolower(basename($path));
+  if (str_ends_with($base, '.blade.php')) {
+   return 'blade';
+  }
+  if (isset(self::BY_BASENAME[$base])) {
+   return self::BY_BASENAME[$base];
+  }
+  if (str_starts_with($base, '.env.') || str_starts_with($base, 'dockerfile.')) {
+   return str_starts_with($base, '.env.') ? 'dotenv' : 'dockerfile';
+  }
+  $ext = pathinfo($base, \PATHINFO_EXTENSION);
+
+  return self::BY_EXTENSION[$ext] ?? null;
+ }
 }
