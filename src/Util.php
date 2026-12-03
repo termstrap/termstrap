@@ -93,11 +93,28 @@ final class Util
  }
 
  /**
-  * Visible width in terminal character columns.
+  * Visible width in terminal character columns (accounting for Kitty OSC 66
+  * text-sizing sequences).
   */
  public static function visualWidth(string $s): int
  {
-  return AnsiUtils::visibleWidth($s);
+  $extra = 0;
+  if (str_contains($s, "\x1b]66;")) {
+   $s = (string) preg_replace_callback(
+    '/\x1b\]66;([^;\x07\x1b]*);([^\x07\x1b]*)(?:\x07|\x1b\\\\)/',
+    static function (array $m) use (&$extra): string {
+     $scale = 1;
+     if (1 === preg_match('/(?:^|:)s=(\d+)/', $m[1], $sm)) {
+      $scale = max(1, (int) $sm[1]);
+     }
+     $extra += $scale * mb_strwidth($m[2], 'UTF-8');
+     return '';
+    },
+    $s,
+   );
+  }
+
+  return AnsiUtils::visibleWidth($s) + $extra;
  }
 
  /**
