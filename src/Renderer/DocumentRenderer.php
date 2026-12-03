@@ -184,14 +184,19 @@ final class DocumentRenderer
   int $targetHeight,
   array &$links,
   array $ctx,
+  int $parentInnerHeight = 0,
  ): string {
+  $forceHeight = false;
+  if ($node->type !== NodeType::Text && $node->style->display !== 'inline') {
+   $targetHeight = self::resolveEffectiveHeight($node->style, $targetHeight, $parentInnerHeight, $forceHeight);
+  }
   if ($node->tag === 'hr') {
    $w = $node->contentWidth > 0 ? $node->contentWidth : 80;
    $rule = str_repeat('─', $w);
    if ($node->style->borderColor !== '') {
     $rule = Color::fgEscape($node->style->borderColor) . $rule . "\x1b[m";
    }
-   return AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $rule, $ctx['step']);
+   return AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $rule, $ctx['step'], $forceHeight);
   }
 
   if ($node->tag === 'pre') {
@@ -223,7 +228,7 @@ final class DocumentRenderer
      $text = implode("\n", $wrappedLines);
     }
    }
-   return AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $text, $ctx['step']);
+   return AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $text, $ctx['step'], $forceHeight);
   }
   if ($node->tag === 'ascii') {
    return self::renderAsciiNode($node, $currentX, $currentY, $targetHeight, $ctx);
@@ -239,7 +244,7 @@ final class DocumentRenderer
   if ($node->tag === 'ul' || $node->tag === 'ol') {
    $renderSub = fn(RenderNode $n) => self::renderNode($n, $currentX, $currentY, $overlays, 0, $links, $ctx);
    $content = ListRenderer::renderList($node, $renderSub);
-   return AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $content, $ctx['step']);
+   return AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $content, $ctx['step'], $forceHeight);
   }
 
   if ($node->tag === 'table') {
@@ -415,12 +420,21 @@ final class DocumentRenderer
     $blockY += substr_count($wrapped, "\n") + 1;
    };
 
+   $innerAvailH = 0;
+   if ($targetHeight > 0 && $node->style->display !== 'inline') {
+    $borderV = ($node->style->border ? 2 : (($node->style->borderTop ? 1 : 0) + ($node->style->borderBottom ? 1 : 0)));
+    $marginV = $node->style->marginTop + $node->style->marginBottom;
+    $padV = $node->style->paddingTop + $node->style->paddingBottom;
+    $shadowV = Shadow::shadowBottomRows($node->style->shadow);
+    $innerAvailH = max(0, $targetHeight - $borderV - $marginV - $padV - $shadowV);
+   }
+
    foreach ($node->children as $child) {
     if ($child->style->display === 'inline' || $child->type === NodeType::Text) {
      $inlineRun[] = $child;
     } else {
      $flushInlineRun();
-     $out = self::renderNode($child, $blockX, $blockY, $overlays, 0, $links, $ctx);
+     $out = self::renderNode($child, $blockX, $blockY, $overlays, 0, $links, $ctx, $innerAvailH);
      if ($out !== '') {
       if ($node->style->textAlign === 'center' && $node->contentWidth > $child->boxWidth) {
        $cLines = explode("\n", $out);
@@ -452,12 +466,39 @@ final class DocumentRenderer
    $content = AnsiStyle::joinVertical('left', ...$childOutputs);
   }
 
-  $out = AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $content, $ctx['step']);
+  $out = AnsiStyle::applyLipglossStyle($node->style, $node->lipglossWidth, $targetHeight, $content, $ctx['step'], $forceHeight);
   if ($node->tag === 'a' && $node->href !== '') {
    $out = Links::decorateLink($out, $node->href, $links, $ctx['linkMode'], $ctx['disableHyperlinks']);
   }
 
   return $out;
+ }
+
+ private static function resolveEffectiveHeight(ComputedStyle $s, int $targetHeight, int $parentInnerHeight, bool &$forceHeight): int
+ {
+  $h = $targetHeight;
+  if ($s->heightPercent > 0.0) {
+   if ($parentInnerHeight > 0) {
+    $h = max(1, (int) round(($s->heightPercent / 100.0) * $parentInnerHeight));
+    $forceHeight = true;
+   } elseif ($targetHeight > 0) {
+    $forceHeight = true;
+   }
+  } elseif ($s->height > 0) {
+   $h = $s->height;
+   $forceHeight = true;
+  }
+
+  $minH = $s->minHeight;
+  if ($s->minHeightPercent > 0.0 && $parentInnerHeight > 0) {
+   $minH = max($minH, (int) round(($s->minHeightPercent / 100.0) * $parentInnerHeight));
+  }
+  if ($minH > 0) {
+   $h = max($h, $minH);
+   $forceHeight = true;
+  }
+
+  return $h;
  }
 
  /**
@@ -627,9 +668,21 @@ final class DocumentRenderer
    }
   }
 
+  $isRemote = str_starts_with($node->src, 'http://') || str_starts_with($node->src, 'https://');
+  $overridePath = $ctx['options']['image_path_overrides'][$node->src] ?? null;
+  $effectiveSrc = is_string($overridePath) && $overridePath !== '' && is_file($overridePath)
+   ? $overridePath
+   : $node->src;
+
+  if ($isRemote && $effectiveSrc === $node->src && (($ctx['options']['remote_images'] ?? null) === 'placeholder')) {
+   return self::renderGlamourImage($node, $links, $inLink, $ctx);
+  }
+
   $rootPath = $ctx['options']['root_path'] ?? null;
+  $imageTimeout = (int) ($ctx['options']['image_timeout'] ?? 10);
+  $imageMaxBytes = (int) ($ctx['options']['image_max_bytes'] ?? 5_242_880);
   try {
-   $loaded = \Termstrap\Image\ImageLoader::load($node->src, $rootPath);
+   $loaded = \Termstrap\Image\ImageLoader::load($effectiveSrc, $rootPath, $imageTimeout, $imageMaxBytes);
    if ($loaded['isAnimated'] && $disableAnimated) {
     return self::renderGlamourImage($node, $links, $inLink, $ctx);
    }
