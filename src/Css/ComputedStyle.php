@@ -101,6 +101,10 @@ final class ComputedStyle
     public int $rowCols = 0; // 1-12 items per row
     public int $width = 0; // explicit width if specified (or LENGTH_FIT_CONTENT = -1)
     public int $maxWidth = 0;
+    public int $height = 0;
+    public float $heightPercent = 0.0;
+    public int $minHeight = 0;
+    public float $minHeightPercent = 0.0;
     public int $maxHeight = 0;
 
     public function clone(): self

@@ -61,6 +61,7 @@ final class AnsiStyle
         int $height,
         string $content,
         int $step = 0,
+        bool $forceHeight = false,
     ): string {
         $bgEscape = $s->bgColor !== '' ? Color::bgEscape($s->bgColor) : '';
         $fgEscape = $s->fgColor !== '' ? Color::fgEscape($s->fgColor) : '';
@@ -161,7 +162,7 @@ final class AnsiStyle
             $innerH = max(1, $height - $borderV - $marginV - $shadowV);
 
             $curH = count($lines);
-            if (($s->bgColor !== '' || !empty($s->bgGradient)) && $curH < $innerH) {
+            if (($forceHeight || $s->bgColor !== '' || !empty($s->bgGradient)) && $curH < $innerH) {
                 $diff = $innerH - $curH;
                 $lineW = Util::visualWidth($lines[0] ?? '');
                 $emptyLine = $padWhitespace($lineW);

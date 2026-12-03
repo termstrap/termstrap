@@ -8,7 +8,7 @@ final class Units
 {
  public const LENGTH_FIT_CONTENT = -1;
 
- public static function resolveLength(string $val, Axis $axis, UnitContext $ctx): int
+ public static function resolveLength(string $val, Axis $axis, UnitContext $ctx, bool $dampVertical = true): int
  {
   $val = trim($val);
   if ($val === 'fit-content' || $val === 'max-content' || $val === 'min-content') {
@@ -134,7 +134,7 @@ final class Units
 
   $lines = (int) round($linesFloat);
   // Damping rule: limit maximum vertical padding/margin to 3 lines
-  if ($lines > 3) {
+  if ($dampVertical && $lines > 3) {
    $lines = 3;
   }
 
