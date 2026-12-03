@@ -23,6 +23,27 @@ final class CssMatcher
  /** @var list<CssRule> */
  public array $rules = [];
 
+ /** @var list<array{pos: int, rule: CssRule, hasHover: bool, hoverSelector: ?string, simpleTag: ?string, simpleClass: ?string}> */
+ private array $universalRules = [];
+
+ /** @var array<string, list<array{pos: int, rule: CssRule, hasHover: bool, hoverSelector: ?string, simpleTag: ?string, simpleClass: ?string}>> */
+ private array $tagRules = [];
+
+ /** @var array<string, list<array{pos: int, rule: CssRule, hasHover: bool, hoverSelector: ?string, simpleTag: ?string, simpleClass: ?string}>> */
+ private array $idRules = [];
+
+ /** @var array<string, list<array{pos: int, rule: CssRule, hasHover: bool, hoverSelector: ?string, simpleTag: ?string, simpleClass: ?string}>> */
+ private array $classRules = [];
+
+ /** @var list<CssRule> */
+ private array $pseudoBeforeRules = [];
+
+ /** @var list<CssRule> */
+ private array $pseudoAfterRules = [];
+
+ /** @var array<string, list<CssRule>> */
+ private array $otherPseudoRules = [];
+
  public ?Preprocessor $preprocessor = null;
 
  public function __construct(
@@ -166,6 +187,246 @@ final class CssMatcher
    // 3. Document order (earlier < later)
    return $r1->index <=> $r2->index;
   });
+
+  $this->buildRuleIndex();
+ }
+
+ private function buildRuleIndex(): void
+ {
+  $pos = 0;
+  foreach ($this->rules as $rule) {
+   if ($rule->pseudo === 'before') {
+    $this->pseudoBeforeRules[] = $rule;
+    continue;
+   }
+   if ($rule->pseudo === 'after') {
+    $this->pseudoAfterRules[] = $rule;
+    continue;
+   }
+   if ($rule->pseudo !== '') {
+    $this->otherPseudoRules[$rule->pseudo][] = $rule;
+    continue;
+   }
+
+   $hoverSelector = self::rewriteHoverSelector($rule->selector);
+   $simpleTag = preg_match('/^[a-zA-Z][a-zA-Z0-9-]*$/', $rule->selector) === 1
+    ? strtolower($rule->selector)
+    : null;
+   $simpleClass = preg_match('/^\.[a-zA-Z_-][a-zA-Z0-9_-]*$/', $rule->selector) === 1
+    ? substr($rule->selector, 1)
+    : null;
+
+   $entry = [
+    'pos' => $pos++,
+    'rule' => $rule,
+    'hasHover' => $hoverSelector !== null,
+    'hoverSelector' => $hoverSelector,
+    'simpleTag' => $simpleTag,
+    'simpleClass' => $simpleClass,
+   ];
+
+   [$bucketType, $bucketKey] = self::extractSubjectBucket($rule->selector);
+   match ($bucketType) {
+    'id' => $this->idRules[$bucketKey][] = $entry,
+    'class' => $this->classRules[strtolower($bucketKey)][] = $entry,
+    'tag' => $this->tagRules[$bucketKey][] = $entry,
+    default => $this->universalRules[] = $entry,
+   };
+  }
+ }
+
+ private static function rewriteHoverSelector(string $selector): ?string
+ {
+  if (!str_contains(strtolower($selector), ':hover')) {
+   return null;
+  }
+
+  $rewritten = preg_replace('/(?<!:):hover(?![\w-])/i', '[data-tui-hover]', $selector);
+  if (!is_string($rewritten) || $rewritten === $selector) {
+   return null;
+  }
+
+  return $rewritten;
+ }
+
+ /**
+  * Extract the most selective rightmost simple selector bucket with zero false negatives.
+  *
+  * @return array{0: 'id'|'class'|'tag'|'universal', 1: string}
+  */
+ private static function extractSubjectBucket(string $selector): array
+ {
+  $len = strlen($selector);
+  $inQuote = '';
+  $parenDepth = 0;
+  $bracketDepth = 0;
+  $subjectStart = 0;
+
+  for ($i = 0; $i < $len; $i++) {
+   $ch = $selector[$i];
+   if ($inQuote !== '') {
+    if ($ch === '\\') {
+     $i++;
+     continue;
+    }
+    if ($ch === $inQuote) {
+     $inQuote = '';
+    }
+    continue;
+   }
+   if ($ch === "'" || $ch === '"') {
+    $inQuote = $ch;
+    continue;
+   }
+   if ($ch === '\\') {
+    $i++;
+    continue;
+   }
+   if ($ch === '(') {
+    $parenDepth++;
+    continue;
+   }
+   if ($ch === ')') {
+    if ($parenDepth > 0) {
+     $parenDepth--;
+    }
+    continue;
+   }
+   if ($ch === '[') {
+    $bracketDepth++;
+    continue;
+   }
+   if ($ch === ']') {
+    if ($bracketDepth > 0) {
+     $bracketDepth--;
+    }
+    continue;
+   }
+   if ($parenDepth === 0 && $bracketDepth === 0) {
+    if ($ch === ',') {
+     return ['universal', '*'];
+    }
+    if ($ch === ' ' || $ch === "\t" || $ch === "\n" || $ch === "\r" || $ch === '>' || $ch === '+' || $ch === '~') {
+     $subjectStart = $i + 1;
+    }
+   }
+  }
+
+  $subject = trim(substr($selector, $subjectStart));
+  if ($subject === '') {
+   return ['universal', '*'];
+  }
+
+  $sLen = strlen($subject);
+  $inQuote = '';
+  $parenDepth = 0;
+  $bracketDepth = 0;
+  $tag = null;
+  $ids = [];
+  $classes = [];
+
+  for ($i = 0; $i < $sLen; $i++) {
+   $ch = $subject[$i];
+   if ($inQuote !== '') {
+    if ($ch === '\\') {
+     $i++;
+     continue;
+    }
+    if ($ch === $inQuote) {
+     $inQuote = '';
+    }
+    continue;
+   }
+   if ($ch === "'" || $ch === '"') {
+    $inQuote = $ch;
+    continue;
+   }
+   if ($ch === '\\') {
+    return ['universal', '*'];
+   }
+   if ($ch === '(') {
+    $parenDepth++;
+    continue;
+   }
+   if ($ch === ')') {
+    if ($parenDepth > 0) {
+     $parenDepth--;
+    }
+    continue;
+   }
+   if ($ch === '[') {
+    $bracketDepth++;
+    continue;
+   }
+   if ($ch === ']') {
+    if ($bracketDepth > 0) {
+     $bracketDepth--;
+    }
+    continue;
+   }
+   if ($parenDepth > 0 || $bracketDepth > 0) {
+    continue;
+   }
+
+   if ($i === 0 && preg_match('/^[a-zA-Z_-][a-zA-Z0-9_-]*/', $subject, $m)) {
+    $tag = strtolower($m[0]);
+    $i += strlen($m[0]) - 1;
+    continue;
+   }
+
+   if ($ch === '#') {
+    $rest = substr($subject, $i + 1);
+    if (preg_match('/^[a-zA-Z_-][a-zA-Z0-9_-]*/', $rest, $m)) {
+     if (str_contains($rest, '\\')) {
+      return ['universal', '*'];
+     }
+     $ids[] = $m[0];
+     $i += strlen($m[0]);
+    }
+    continue;
+   }
+
+   if ($ch === '.') {
+    $rest = substr($subject, $i + 1);
+    if (preg_match('/^[a-zA-Z_-][a-zA-Z0-9_-]*/', $rest, $m)) {
+     $classes[] = $m[0];
+     $i += strlen($m[0]);
+    }
+    continue;
+   }
+
+   if ($ch === ':') {
+    $rest = substr($subject, $i + 1);
+    if (str_starts_with($rest, ':')) {
+     $rest = substr($rest, 1);
+     $i++;
+    }
+    if (preg_match('/^[a-zA-Z_-][a-zA-Z0-9_-]*/', $rest, $m)) {
+     $i += strlen($m[0]);
+    }
+   }
+  }
+
+  if ($ids !== []) {
+   return ['id', $ids[0]];
+  }
+  if ($classes !== []) {
+   $bestClass = $classes[0];
+   $bestLen = strlen($bestClass);
+   foreach ($classes as $cls) {
+    $clsLen = strlen($cls);
+    if ($clsLen > $bestLen) {
+     $bestClass = $cls;
+     $bestLen = $clsLen;
+    }
+   }
+   return ['class', $bestClass];
+  }
+  if ($tag !== null) {
+   return ['tag', $tag];
+  }
+
+  return ['universal', '*'];
  }
 
  public static function create(string $theme = 'bootstrap', array $stylesheets = [], ?string $rootPath = null): self
@@ -271,14 +532,73 @@ final class CssMatcher
    );
   }
 
+  $classAttr = $node->getAttribute('class') ?? '';
+  $classes = preg_split('/\s+/', trim($classAttr), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+  $classSet = [];
+  $lowerClassSet = [];
+  foreach ($classes as $cls) {
+   $classSet[$cls] = true;
+   $lowerClassSet[strtolower($cls)] = true;
+  }
+  $idAttr = $node->hasAttribute('id') ? trim($node->getAttribute('id') ?? '') : '';
+
+  $candidates = $this->universalRules;
+  if (isset($this->tagRules[$tagName])) {
+   foreach ($this->tagRules[$tagName] as $entry) {
+    $candidates[] = $entry;
+   }
+  }
+  if ($idAttr !== '' && isset($this->idRules[$idAttr])) {
+   foreach ($this->idRules[$idAttr] as $entry) {
+    $candidates[] = $entry;
+   }
+  }
+  foreach ($lowerClassSet as $cls => $_) {
+   if (isset($this->classRules[$cls])) {
+    foreach ($this->classRules[$cls] as $entry) {
+     $candidates[] = $entry;
+    }
+   }
+  }
+  if (count($candidates) > 1) {
+   usort($candidates, static fn(array $a, array $b): int => $a['pos'] <=> $b['pos']);
+  }
+
+  $isHovered = null;
+
         // Filter matched rules respecting media conditions
   /** @var list<CssRule> $matchedRules */
   $matchedRules = [];
-  foreach ($this->rules as $rule) {
-   if ($rule->pseudo !== '') {
+  foreach ($candidates as $entry) {
+   $rule = $entry['rule'];
+   if ($rule->mediaCond !== null && !$rule->mediaCond->matches($termWidth, 24, $this->theme)) {
     continue;
    }
-   if ($rule->mediaCond !== null && !$rule->mediaCond->matches($termWidth, 24, $this->theme)) {
+   if ($entry['hasHover']) {
+    if ($isHovered === null) {
+     $isHovered = $node->hasAttribute('data-tui-hover') || $node->closest('[data-tui-hover]') !== null;
+    }
+    if (!$isHovered || $entry['hoverSelector'] === null) {
+     continue;
+    }
+    try {
+     if ($node->matches($entry['hoverSelector'])) {
+      $matchedRules[] = $rule;
+     }
+    } catch (Throwable) {
+    }
+    continue;
+   }
+   if ($entry['simpleTag'] !== null) {
+    if ($entry['simpleTag'] === $tagName) {
+     $matchedRules[] = $rule;
+    }
+    continue;
+   }
+   if ($entry['simpleClass'] !== null) {
+    if (isset($classSet[$entry['simpleClass']])) {
+     $matchedRules[] = $rule;
+    }
     continue;
    }
    try {
@@ -347,8 +667,6 @@ final class CssMatcher
 
   // Extract responsive column spans and row-cols based on current breakpoint
   $bp = self::detectBreakpoint($termWidth);
-  $classAttr = $node->getAttribute('class') ?? '';
-  $classes = preg_split('/\s+/', trim($classAttr), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
   foreach ($classes as $c) {
    if ($c === 'spinner') {
@@ -438,10 +756,13 @@ final class CssMatcher
   /** @var list<CssRule> $matched */
   $matched = [];
 
-  foreach ($this->rules as $r) {
-   if ($r->pseudo !== $pseudo) {
-    continue;
-   }
+  $pseudoRules = match ($pseudo) {
+   'before' => $this->pseudoBeforeRules,
+   'after' => $this->pseudoAfterRules,
+   default => $this->otherPseudoRules[$pseudo] ?? [],
+  };
+
+  foreach ($pseudoRules as $r) {
    if ($r->mediaCond !== null && !$r->mediaCond->matches($termWidth, 24, $this->theme)) {
     continue;
    }
@@ -970,9 +1291,37 @@ final class CssMatcher
     }
     break;
 
+   case 'height':
+    if ($val === 'auto' || $val === 'initial' || $val === 'inherit') {
+     $s->height = 0;
+     $s->heightPercent = 0.0;
+    } elseif (str_ends_with($val, '%')) {
+     $pct = (float) substr($val, 0, -1);
+     $s->heightPercent = $pct > 0 ? $pct : 0.0;
+     $s->height = 0;
+    } else {
+     $s->height = Units::resolveLength($val, Axis::Y, $ctx, false);
+     $s->heightPercent = 0.0;
+    }
+    break;
+
+   case 'min-height':
+    if ($val === 'auto' || $val === 'initial' || $val === 'inherit' || $val === 'none') {
+     $s->minHeight = 0;
+     $s->minHeightPercent = 0.0;
+    } elseif (str_ends_with($val, '%')) {
+     $pct = (float) substr($val, 0, -1);
+     $s->minHeightPercent = $pct > 0 ? $pct : 0.0;
+     $s->minHeight = 0;
+    } else {
+     $s->minHeight = Units::resolveLength($val, Axis::Y, $ctx, false);
+     $s->minHeightPercent = 0.0;
+    }
+    break;
+
    case 'max-height':
     if ($val !== 'none') {
-     $s->maxHeight = Units::resolveLength($val, Axis::Y, $ctx);
+     $s->maxHeight = Units::resolveLength($val, Axis::Y, $ctx, false);
     }
     break;
 

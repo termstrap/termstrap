@@ -53,6 +53,9 @@ final class TermstrapTerminalTheme implements TerminalTheme
 
 final class CodeHighlighter
 {
+ /** @var array<string, Highlighter> */
+ private static array $highlighterCache = [];
+
  public const DEFAULT_CODE_PALETTE = [
   '--ts-code-name'      => '#f8f9fa',
   '--ts-code-keyword'   => '#e685b5',
@@ -85,8 +88,7 @@ final class CodeHighlighter
   }
 
   try {
-   $theme = new TermstrapTerminalTheme($vars);
-   $hl = new Highlighter($theme);
+   $hl = self::getHighlighter($vars);
    if ($lang === '' || $lang === 'auto') {
     return $hl->parse($code, 'php'); // default fallback or parse
    }
@@ -94,6 +96,29 @@ final class CodeHighlighter
   } catch (Throwable) {
    return $code;
   }
+ }
+
+ /**
+  * @param array<string, string> $vars
+  */
+ private static function getHighlighter(array $vars): Highlighter
+ {
+  $cacheKey = '';
+  foreach ($vars as $k => $v) {
+   if (str_starts_with((string) $k, '--ts-code-')) {
+    $cacheKey .= $k . '=' . $v . ';';
+   }
+  }
+
+  if (isset(self::$highlighterCache[$cacheKey])) {
+   return self::$highlighterCache[$cacheKey];
+  }
+
+  if (count(self::$highlighterCache) >= 32) {
+   self::$highlighterCache = [];
+  }
+
+  return self::$highlighterCache[$cacheKey] = new Highlighter(new TermstrapTerminalTheme($vars));
  }
 
  private const BY_EXTENSION = [

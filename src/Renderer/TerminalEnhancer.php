@@ -78,26 +78,36 @@ final class TerminalEnhancer
      */
     public static function applyStyledUnderlines(string $ansi): string
     {
+        if (!str_contains($ansi, "\x1b")) {
+            return $ansi;
+        }
+
         // H1 headings (# Title): straight blue underline (#7aa2f7)
-        $ansi = (string) preg_replace(
-            '/(\x1b\[1;38;2;122;162;247m\x1b\[38;2;65;72;104m#\x1b\[m )(\x1b\[1;38;2;122;162;247m)([^\x1b\r\n]+)(\x1b\[m)/',
-            "$1\x1b[1;4:1;58:2::122:162:247;38;2;122;162;247m$3\x1b[59;24m$4",
-            $ansi
-        );
+        if (str_contains($ansi, '38;2;122;162;247m')) {
+            $ansi = (string) preg_replace(
+                '/(\x1b\[1;38;2;122;162;247m\x1b\[38;2;65;72;104m#\x1b\[m )(\x1b\[1;38;2;122;162;247m)([^\x1b\r\n]+)(\x1b\[m)/',
+                "$1\x1b[1;4:1;58:2::122:162:247;38;2;122;162;247m$3\x1b[59;24m$4",
+                $ansi
+            );
+        }
 
         // H2 headings (## Section): subtle dotted slate-blue underline (#414868)
-        $ansi = (string) preg_replace(
-            '/(\x1b\[1;38;2;192;202;245m\x1b\[38;2;65;72;104m##\x1b\[m )(\x1b\[1;38;2;192;202;245m)([^\x1b\r\n]+)(\x1b\[m)/',
-            "$1\x1b[1;4:4;58:2::122:162:247;38;2;192;202;245m$3\x1b[59;24m$4",
-            $ansi
-        );
+        if (str_contains($ansi, '38;2;192;202;245m')) {
+            $ansi = (string) preg_replace(
+                '/(\x1b\[1;38;2;192;202;245m\x1b\[38;2;65;72;104m##\x1b\[m )(\x1b\[1;38;2;192;202;245m)([^\x1b\r\n]+)(\x1b\[m)/',
+                "$1\x1b[1;4:4;58:2::122:162:247;38;2;192;202;245m$3\x1b[59;24m$4",
+                $ansi
+            );
+        }
 
         // OSC 8 hyperlinks: upgrade plain underline to dotted cyan (#7dcfff) underline
-        $ansi = (string) preg_replace(
-            '/(\x1b\]8;[^;\x1b]*;[^\x1b\x07]+(?:\x1b\\\\|\x07))\x1b\[4m/',
-            "$1\x1b[4:4;58:2::125:207:255m",
-            $ansi
-        );
+        if (str_contains($ansi, "\x1b]8;")) {
+            $ansi = (string) preg_replace(
+                '/(\x1b\]8;[^;\x1b]*;[^\x1b\x07]+(?:\x1b\\\\|\x07))\x1b\[4m/',
+                "$1\x1b[4:4;58:2::125:207:255m",
+                $ansi
+            );
+        }
 
         return $ansi;
     }
@@ -110,6 +120,10 @@ final class TerminalEnhancer
      */
     public static function applyKittyTextSizing(string $ansi): string
     {
+        if (!str_contains($ansi, '38;2;65;72;104m#')) {
+            return $ansi;
+        }
+
         $lines = preg_split('/\r\n|\r|\n/', $ansi);
         if (false === $lines) {
             return $ansi;
@@ -195,61 +209,83 @@ final class TerminalEnhancer
      */
     public static function applyKittyCodeBorders(string $ansi): string
     {
+        if (!str_contains($ansi, "\x1b[48;2;") && !str_contains($ansi, "\x1b[38;2;")) {
+            return $ansi;
+        }
         if (!\function_exists('imagecreatetruecolor') || !\function_exists('imagepng')) {
             return $ansi;
         }
 
-        // Keep image IDs in a dedicated range. Kitty graphics are independent
-        // from the text screen, so erasing a row while scrolling does not erase
-        // an inline image that used to occupy that row. The TUI clears this
-        // range before a viewport scroll, without touching document images or
-        // animated hover images.
-        $nextImageId = 500000;
+        // Keep image IDs in a dedicated range (500000..500999). Each unique
+        // sprite (border color + background color + half/full shape) is
+        // transmitted once via `a=T`, then reused across subsequent cells via
+        // lightweight `a=p,i=<id>,p=<pid>` placements.
+        $nextSpriteId = 500000;
+        $nextPlacementId = 2;
+        /** @var array<string, int> $spriteIds */
+        $spriteIds = [];
 
-        // Full-height code-block left border cells
-        $ansi = (string) preg_replace_callback(
-            '/\x1b\[48;2;(\d+);(\d+);(\d+)m \x1b\[m(?=\x1b\[48;2;(\d+);(\d+);(\d+)m)/',
-            static function (array $m) use (&$nextImageId): string {
-                $r = (int) $m[1];
-                $g = (int) $m[2];
-                $b = (int) $m[3];
-                $bgR = (int) $m[4];
-                $bgG = (int) $m[5];
-                $bgB = (int) $m[6];
+        $emitBorderGraphic = static function (int $r, int $g, int $b, int $bgR, int $bgG, int $bgB, string $half) use (&$nextSpriteId, &$nextPlacementId, &$spriteIds): ?string {
+            $b64 = self::buildBorderPngBase64($r, $g, $b, $bgR, $bgG, $bgB, $half);
+            if (null === $b64) {
+                return null;
+            }
 
-                // Only enhance borders adjacent to a code-block surface. The
-                // elevated TUI surface (#24283b) is deliberately excluded: it
-                // is used by section panels and would create fake vertical
-                // code borders across the whole document.
-                if ($bgR > 60 || $bgG > 65 || $bgB > 85) {
-                    return $m[0];
-                }
-
-                $b64 = self::buildBorderPngBase64($r, $g, $b, $bgR, $bgG, $bgB, 'full');
-                if (null === $b64) {
-                    return $m[0];
-                }
+            $key = $r . ',' . $g . ',' . $b . '|' . $bgR . ',' . $bgG . ',' . $bgB . '|' . $half;
+            if (!isset($spriteIds[$key])) {
+                $spriteId = $nextSpriteId <= 500999 ? $nextSpriteId++ : 500999;
+                $spriteIds[$key] = $spriteId;
 
                 return \sprintf(
-                    "\x1b_Ga=T,f=100,q=2,s=12,v=24,c=1,r=1,C=1,i=%d;%s\x1b\\\x1b[48;2;%d;%d;%dm \x1b[m",
-                    $nextImageId++,
+                    "\x1b_Ga=T,f=100,q=2,s=12,v=24,c=1,r=1,C=1,i=%d;%s\x1b\\",
+                    $spriteId,
                     $b64,
-                    $bgR,
-                    $bgG,
-                    $bgB,
                 );
-            },
-            $ansi
-        );
+            }
+
+            return \sprintf(
+                "\x1b_Ga=p,i=%d,p=%d,c=1,r=1,C=1,q=2\x1b\\",
+                $spriteIds[$key],
+                $nextPlacementId++,
+            );
+        };
+
+        // Full-height code-block left border cells
+        if (str_contains($ansi, "\x1b[48;2;")) {
+            $ansi = (string) preg_replace_callback(
+                '/\x1b\[48;2;(\d+);(\d+);(\d+)m \x1b\[m(?=\x1b\[48;2;(\d+);(\d+);(\d+)m)/',
+                static function (array $m) use ($emitBorderGraphic): string {
+                    $bgR = (int) $m[4];
+                    $bgG = (int) $m[5];
+                    $bgB = (int) $m[6];
+
+                    // Only enhance borders adjacent to a code-block surface. The
+                    // elevated TUI surface (#24283b) is deliberately excluded: it
+                    // is used by section panels and would create fake vertical
+                    // code borders across the whole document.
+                    if ($bgR > 60 || $bgG > 65 || $bgB > 85) {
+                        return $m[0];
+                    }
+
+                    $seq = $emitBorderGraphic((int) $m[1], (int) $m[2], (int) $m[3], $bgR, $bgG, $bgB, 'full');
+                    if (null === $seq) {
+                        return $m[0];
+                    }
+
+                    return $seq . \sprintf("\x1b[48;2;%d;%d;%dm \x1b[m", $bgR, $bgG, $bgB);
+                },
+                $ansi
+            );
+        }
 
         // Half-line vertical padding cap borders (`▄` top cap / `▀` bottom cap)
+        if (!str_contains($ansi, '▄') && !str_contains($ansi, '▀')) {
+            return $ansi;
+        }
+
         return (string) preg_replace_callback(
             '/\x1b\[38;2;(\d+);(\d+);(\d+)m([▄▀])\x1b\[m(?=\x1b\[38;2;(\d+);(\d+);(\d+)m\4)/u',
-            static function (array $m) use (&$nextImageId): string {
-                $r = (int) $m[1];
-                $g = (int) $m[2];
-                $b = (int) $m[3];
-                $glyph = $m[4];
+            static function (array $m) use ($emitBorderGraphic): string {
                 $bgR = (int) $m[5];
                 $bgG = (int) $m[6];
                 $bgB = (int) $m[7];
@@ -258,17 +294,13 @@ final class TerminalEnhancer
                     return $m[0];
                 }
 
-                $half = '▄' === $glyph ? 'bottom' : 'top';
-                $b64 = self::buildBorderPngBase64($r, $g, $b, $bgR, $bgG, $bgB, $half);
-                if (null === $b64) {
+                $half = '▄' === $m[4] ? 'bottom' : 'top';
+                $seq = $emitBorderGraphic((int) $m[1], (int) $m[2], (int) $m[3], $bgR, $bgG, $bgB, $half);
+                if (null === $seq) {
                     return $m[0];
                 }
 
-                return \sprintf(
-                    "\x1b_Ga=T,f=100,q=2,s=12,v=24,c=1,r=1,C=1,i=%d;%s\x1b\\ ",
-                    $nextImageId++,
-                    $b64,
-                );
+                return $seq . ' ';
             },
             $ansi
         );
