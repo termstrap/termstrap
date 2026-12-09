@@ -41,4 +41,92 @@ final class Hover
 
         return $before . $leading . $style . $mid . "\e[24m\e[49m" . $after;
     }
+
+    /**
+     * Recolors box-drawing border characters on a line (or column slice) without
+     * altering layout or surrounding text styles.
+     */
+    public static function border(
+        string $line,
+        string $borderColorSgr,
+        int $startCol = 0,
+        ?int $endCol = null,
+    ): string {
+        $total = AnsiUtils::visibleWidth($line);
+        $end = $endCol === null ? $total : min($endCol, $total);
+        if ($startCol < 0 || $end <= $startCol) {
+            return $line;
+        }
+
+        $before = 0 === $startCol ? '' : AnsiUtils::sliceByColumn($line, 0, $startCol);
+        $mid = (0 === $startCol && $end >= $total)
+            ? $line
+            : AnsiUtils::sliceByColumn($line, $startCol, $end - $startCol);
+        $after = $end >= $total ? '' : AnsiUtils::sliceByColumn($line, $end, $total - $end);
+
+        return $before . self::recolorBorders($mid, $borderColorSgr) . $after;
+    }
+
+    private static function recolorBorders(string $text, string $borderColorSgr): string
+    {
+        $pattern = '/(\e\[[0-9;:]*m)|([┌─┐│└┘╭╮╰╯├┤┬┴┼═║╔╗╚╝╠╣╦╩╬┏┓┗┛┃━]+)/u';
+        $parts = preg_split($pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+        if ($parts === false) {
+            return $text;
+        }
+
+        $out = '';
+        $activeFg = '';
+        $pendingFg = '';
+
+        foreach ($parts as $part) {
+            if (str_starts_with($part, "\e[") && str_ends_with($part, 'm')) {
+                $params = substr($part, 2, -1);
+                if ($params === '' || $params === '0') {
+                    $activeFg = '';
+                    $pendingFg = '';
+                    $out .= $part;
+                } elseif ($params === '39') {
+                    $activeFg = '';
+                    $pendingFg = '';
+                    $out .= $part;
+                } elseif (1 === preg_match('/^(?:3[0-7]|9[0-7]|38;[0-9;:]+)$/', $params)) {
+                    // Hold standalone fg SGR until we know whether a border run follows.
+                    if ($pendingFg !== '') {
+                        $out .= $pendingFg;
+                    }
+                    $pendingFg = $part;
+                    $activeFg = $part;
+                } else {
+                    if ($pendingFg !== '') {
+                        $out .= $pendingFg;
+                        $pendingFg = '';
+                    }
+                    $out .= $part;
+                }
+                continue;
+            }
+
+            if (1 === preg_match('/^[┌─┐│└┘╭╮╰╯├┤┬┴┼═║╔╗╚╝╠╣╦╩╬┏┓┗┛┃━]+$/u', $part)) {
+                // Discard any fg SGR immediately preceding the border run, then restore
+                // the active fg (or reset to default) after the border run.
+                $pendingFg = '';
+                $restore = $activeFg !== '' ? $activeFg : "\e[39m";
+                $out .= $borderColorSgr . $part . $restore;
+                continue;
+            }
+
+            if ($pendingFg !== '') {
+                $out .= $pendingFg;
+                $pendingFg = '';
+            }
+            $out .= $part;
+        }
+
+        if ($pendingFg !== '') {
+            $out .= $pendingFg;
+        }
+
+        return $out;
+    }
 }
