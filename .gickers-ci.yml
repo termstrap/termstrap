@@ -18,7 +18,7 @@ lint:php:
 
 test:phpunit:
   stage: test
-  image: serversideup/php:8.4-cli
+  image: thecodingmachine/php:8.4-v4-cli
   before_script:
     - |
       export COMPOSER_HOME=/tmp/composer
