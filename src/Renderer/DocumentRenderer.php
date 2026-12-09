@@ -429,13 +429,29 @@ final class DocumentRenderer
     $innerAvailH = max(0, $targetHeight - $borderV - $marginV - $padV - $shadowV);
    }
 
+   $prevMarginBottom = 0;
+
    foreach ($node->children as $child) {
     if ($child->style->display === 'inline' || $child->type === NodeType::Text) {
      $inlineRun[] = $child;
     } else {
-     $flushInlineRun();
+     if (!empty($inlineRun)) {
+      $flushInlineRun();
+      $prevMarginBottom = 0;
+     }
      $out = self::renderNode($child, $blockX, $blockY, $overlays, 0, $links, $ctx, $innerAvailH);
      if ($out !== '') {
+      $overlap = $child->tag === 'pre' ? min($prevMarginBottom, $child->style->marginTop) : 0;
+      if ($overlap > 0 && !empty($childOutputs)) {
+       $lines = explode("\n", $out);
+       $stripped = 0;
+       while ($stripped < $overlap && !empty($lines) && trim(\Termstrap\Util::stripAnsi($lines[0])) === '') {
+        array_shift($lines);
+        $stripped++;
+       }
+       $out = implode("\n", $lines);
+       $blockY -= $stripped;
+      }
       if ($node->style->textAlign === 'center' && $node->contentWidth > $child->boxWidth) {
        $cLines = explode("\n", $out);
        foreach ($cLines as $ci => $cl) {
@@ -459,6 +475,7 @@ final class DocumentRenderer
       }
       $childOutputs[] = $out;
       $blockY += substr_count($out, "\n") + 1;
+      $prevMarginBottom = $child->style->marginBottom;
      }
     }
    }
@@ -681,8 +698,21 @@ final class DocumentRenderer
   $rootPath = $ctx['options']['root_path'] ?? null;
   $imageTimeout = (int) ($ctx['options']['image_timeout'] ?? 10);
   $imageMaxBytes = (int) ($ctx['options']['image_max_bytes'] ?? 5_242_880);
+  $imageResolver = ($ctx['options']['image_resolver'] ?? null) instanceof \Termstrap\Image\ImageResolverInterface
+   ? $ctx['options']['image_resolver']
+   : null;
+  $allowNetwork = (bool) ($ctx['options']['allow_network'] ?? true);
+  $maxPixelWidth = (int) ($ctx['options']['max_pixel_width'] ?? 0);
   try {
-   $loaded = \Termstrap\Image\ImageLoader::load($effectiveSrc, $rootPath, $imageTimeout, $imageMaxBytes);
+   $loaded = \Termstrap\Image\ImageLoader::load(
+    $effectiveSrc,
+    $rootPath,
+    $imageTimeout,
+    $imageMaxBytes,
+    $imageResolver,
+    $allowNetwork,
+    $maxPixelWidth,
+   );
    if ($loaded['isAnimated'] && $disableAnimated) {
     return self::renderGlamourImage($node, $links, $inLink, $ctx);
    }

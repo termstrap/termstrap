@@ -53,8 +53,13 @@ final class TermstrapTerminalTheme implements TerminalTheme
 
 final class CodeHighlighter
 {
- /** @var array<string, Highlighter> */
- private static array $highlighterCache = [];
+    /** @var array<string, Highlighter> */
+    private static array $highlighterCache = [];
+
+    /** @var array<string, string> */
+    private static array $outputCache = [];
+
+    private const MAX_OUTPUT_CACHE = 256;
 
  public const DEFAULT_CODE_PALETTE = [
   '--ts-code-name'      => '#f8f9fa',
@@ -82,21 +87,52 @@ final class CodeHighlighter
   */
  public static function highlight(string $code, string $lang, array $vars = []): string
  {
-  $lang = strtolower(trim($lang));
-  if ($lang === 'text' || $lang === 'plaintext' || $lang === 'none') {
-   return $code;
-  }
+        $lang = strtolower(trim($lang));
+        if ($lang === 'text' || $lang === 'plaintext' || $lang === 'none') {
+            return $code;
+        }
 
-  try {
-   $hl = self::getHighlighter($vars);
-   if ($lang === '' || $lang === 'auto') {
-    return $hl->parse($code, 'php'); // default fallback or parse
-   }
-   return $hl->parse($code, $lang);
-  } catch (Throwable) {
-   return $code;
-  }
- }
+        $paletteVars = [];
+        foreach ($vars as $k => $v) {
+            if (str_starts_with((string) $k, '--ts-code-')) {
+                $paletteVars[$k] = $v;
+            }
+        }
+        ksort($paletteVars);
+        $paletteKey = '';
+        foreach ($paletteVars as $k => $v) {
+            $paletteKey .= $k . '=' . $v . ';';
+        }
+        $cacheKey = 'k_' . hash('xxh64', $lang . "\0" . $paletteKey . "\0" . $code);
+        if (isset(self::$outputCache[$cacheKey])) {
+            $cached = self::$outputCache[$cacheKey];
+            unset(self::$outputCache[$cacheKey]);
+            self::$outputCache[$cacheKey] = $cached;
+
+            return $cached;
+        }
+
+        try {
+            $hl = self::getHighlighter($vars);
+            $result = ($lang === '' || $lang === 'auto')
+                ? $hl->parse($code, 'php')
+                : $hl->parse($code, $lang);
+        } catch (Throwable) {
+            return $code;
+        }
+
+        if (count(self::$outputCache) >= self::MAX_OUTPUT_CACHE) {
+            array_shift(self::$outputCache);
+        }
+        self::$outputCache[$cacheKey] = $result;
+
+        return $result;
+    }
+
+    public static function clearCache(): void
+    {
+        self::$outputCache = [];
+    }
 
  /**
   * @param array<string, string> $vars
