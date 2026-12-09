@@ -1,0 +1,23 @@
+stages:
+  - lint
+  - test
+
+variables:
+  COMPOSER_ALLOW_SUPERUSER: "1"
+
+.php-base:
+  image: dunglas/frankenphp:1-php8.4-bookworm
+  before_script:
+    - test -f vendor/autoload.php || composer install --no-interaction --no-progress
+
+lint:php:
+  stage: lint
+  extends: .php-base
+  script:
+    - find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+test:phpunit:
+  stage: test
+  extends: .php-base
+  script:
+    - ./vendor/bin/phpunit
