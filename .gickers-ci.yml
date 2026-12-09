@@ -21,6 +21,8 @@ test:phpunit:
   extends: .php-base
   before_script:
     - |
+      export COMPOSER_HOME=/tmp/composer
+      export COMPOSER_CACHE_DIR=/tmp/composer/cache
       if [ ! -f vendor/autoload.php ]; then
         if command -v composer >/dev/null 2>&1; then
           composer install --no-interaction --no-progress
