@@ -7,8 +7,6 @@ variables:
 
 .php-base:
   image: dunglas/frankenphp:1-php8.4-bookworm
-  before_script:
-    - test -f vendor/autoload.php || composer install --no-interaction --no-progress
 
 lint:php:
   stage: lint
@@ -19,5 +17,17 @@ lint:php:
 test:phpunit:
   stage: test
   extends: .php-base
+  before_script:
+    - |
+      if [ ! -f vendor/autoload.php ]; then
+        if command -v composer >/dev/null 2>&1; then
+          composer install --no-interaction --no-progress
+        else
+          php -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');"
+          php /tmp/composer-setup.php --install-dir=/tmp --filename=composer.phar
+          rm -f /tmp/composer-setup.php
+          php /tmp/composer.phar install --no-interaction --no-progress
+        fi
+      fi
   script:
     - ./vendor/bin/phpunit
