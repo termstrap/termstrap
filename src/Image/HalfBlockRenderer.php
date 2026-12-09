@@ -31,19 +31,7 @@ final class HalfBlockRenderer
             $scaledH++;
         }
 
-        if ($scaledW === $origW && $scaledH === $origH) {
-            $scaled = $img;
-        } else {
-            $scaled = @imagescale($img, $scaledW, $scaledH, IMG_BICUBIC);
-            if ($scaled === false) {
-                $scaled = imagecreatetruecolor($scaledW, $scaledH);
-                imagealphablending($scaled, false);
-                imagesavealpha($scaled, true);
-                imagecopyresampled($scaled, $img, 0, 0, 0, 0, $scaledW, $scaledH, $origW, $origH);
-            }
-        }
-        imagealphablending($scaled, false);
-        imagesavealpha($scaled, true);
+        $scaled = ImageScaler::scale($img, $scaledW, $scaledH);
 
         $out = '';
         for ($y = 0; $y < $scaledH; $y += 2) {

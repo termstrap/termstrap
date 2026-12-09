@@ -10,18 +10,35 @@ use Throwable;
 
 final class ImageLoader
 {
- /**
-  * @return array{image: GdImage, isAnimated: bool, frameCount: int}
-  */
- public static function load(string $src, ?string $rootPath = null, int $timeoutSeconds = 10, int $maxBytes = 5_242_880): array
- {
-  $src = trim($src);
-  if ($src === '') {
-   throw new RuntimeException('Empty image source');
-  }
+    /**
+     * @return array{image: GdImage, isAnimated: bool, frameCount: int}
+     */
+    public static function load(
+        string $src,
+        ?string $rootPath = null,
+        int $timeoutSeconds = 10,
+        int $maxBytes = 5_242_880,
+        ?ImageResolverInterface $resolver = null,
+        bool $allowNetwork = true,
+        int $maxPixelWidth = 0,
+    ): array {
+        $src = trim($src);
+        if ($src === '') {
+            throw new RuntimeException('Empty image source');
+        }
 
-  $data = null;
-  if (str_starts_with($src, 'http://') || str_starts_with($src, 'https://')) {
+        if ($resolver !== null) {
+            $resolved = $resolver->resolve($src);
+            if ($resolved !== null && $resolved !== '') {
+                $src = $resolved;
+            }
+        }
+
+        $data = null;
+        if (str_starts_with($src, 'http://') || str_starts_with($src, 'https://')) {
+            if (!$allowNetwork) {
+                throw new RuntimeException("Network image loading disabled for {$src}");
+            }
    $ctx = stream_context_create([
     'http' => [
      'timeout' => max(1, $timeoutSeconds),
@@ -101,6 +118,9 @@ final class ImageLoader
    }
    imagealphablending($im, false);
    imagesavealpha($im, true);
+   if ($maxPixelWidth > 0) {
+       $im = ImageScaler::capWidth($im, $maxPixelWidth);
+   }
 
    return [
     'image' => $im,

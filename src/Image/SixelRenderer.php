@@ -23,9 +23,7 @@ final class SixelRenderer
         if ($origW > $targetPxW) {
             $ratio = $targetPxW / $origW;
             $targetPxH = (int) max(1, round($origH * $ratio));
-            $scaled = imagescale($img, $targetPxW, $targetPxH, IMG_BICUBIC);
-            imagealphablending($scaled, false);
-            imagesavealpha($scaled, true);
+            $scaled = ImageScaler::scale($img, $targetPxW, $targetPxH);
         }
 
         $w = imagesx($scaled);
