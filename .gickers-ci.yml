@@ -16,32 +16,16 @@ cache:
     - var/cache/
 
 .php-base:
-  image: php:8.4-cli-alpine
+  image: registry.codes.sh/duck/termstrap/php-ci:8.4
 
 .php-env:
   extends: .php-base
   before_script:
-    - apk add --no-cache git unzip libpng-dev libjpeg-turbo-dev freetype-dev libxml2-dev oniguruma-dev
-    - docker-php-ext-configure gd --with-freetype --with-jpeg
-    - docker-php-ext-install -j"$(nproc)" dom mbstring gd
-    - |
-      if ! command -v composer >/dev/null 2>&1; then
-        php -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');"
-        php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
-        rm -f /tmp/composer-setup.php
-      fi
     - composer install --prefer-dist --no-interaction --no-progress
 
 lint:composer:
   stage: lint
   extends: .php-base
-  before_script:
-    - |
-      if ! command -v composer >/dev/null 2>&1; then
-        php -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');"
-        php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
-        rm -f /tmp/composer-setup.php
-      fi
   script:
     - composer validate --strict
 
