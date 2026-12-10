@@ -16,7 +16,7 @@ use Throwable;
 
 #[AsCommand(
     name: 'termstrap:render',
-    description: 'Render HTML/CSS/Markdown content directly in the terminal'
+    description: 'Render HTML/CSS/Markdown content directly in the terminal',
 )]
 final class RenderCommand extends Command
 {

@@ -48,7 +48,7 @@ final class ImageScaler
 
         $origW = imagesx($img);
         $origH = imagesy($img);
-        if ($origW <= $maxWidth || $origW <= 0) {
+        if ($origW <= $maxWidth) {
             return $img;
         }
 

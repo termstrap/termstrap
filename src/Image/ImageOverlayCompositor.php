@@ -54,7 +54,7 @@ final class ImageOverlayCompositor
                         '/(\x1b_G[^\x1b;]*s=\d+,v=\d+)/',
                         '$1' . $extraParams,
                         $escape,
-                        1
+                        1,
                     );
                 }
             }

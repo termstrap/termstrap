@@ -31,7 +31,7 @@ final class LinesWidget extends AbstractWidget
      */
     public function setPainter(\Closure|array $painter): static
     {
-        $this->painter = $painter instanceof \Closure ? $painter : static fn (int $cols): array => $painter;
+        $this->painter = $painter instanceof \Closure ? $painter : static fn(int $cols): array => $painter;
         $this->invalidate();
 
         return $this;

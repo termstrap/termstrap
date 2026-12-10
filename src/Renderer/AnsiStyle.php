@@ -138,7 +138,7 @@ final class AnsiStyle
             } elseif ($s->paddingTopHalf && $s->bgColor !== '') {
                 $topLineW = $targetInnerWidth > 0
                     ? max(1, $targetInnerWidth - (($s->border || $s->borderLeft ? 1 : 0) + ($s->border || $s->borderRight ? 1 : 0)))
-                    : max(1, Util::visualWidth($lines[0] ?? ''));
+                    : max(1, Util::visualWidth($lines[0]));
                 array_unshift($lines, Color::fgEscape($s->bgColor) . str_repeat('▄', $topLineW) . "\x1b[m");
             }
 
@@ -164,7 +164,7 @@ final class AnsiStyle
             $curH = count($lines);
             if (($forceHeight || $s->bgColor !== '' || !empty($s->bgGradient)) && $curH < $innerH) {
                 $diff = $innerH - $curH;
-                $lineW = Util::visualWidth($lines[0] ?? '');
+                $lineW = Util::visualWidth($lines[0]);
                 $emptyLine = $padWhitespace($lineW);
                 for ($k = 0; $k < $diff; $k++) {
                     $lines[] = $emptyLine;
@@ -447,8 +447,12 @@ final class AnsiStyle
                     'center' => (function () use (&$blockLines, $b, $diff, $empty) {
                         $top = (int) ($diff / 2);
                         $bottom = $diff - $top;
-                        if ($top > 0) array_unshift($blockLines[$b], ...array_fill(0, $top, $empty));
-                        if ($bottom > 0) array_push($blockLines[$b], ...array_fill(0, $bottom, $empty));
+                        if ($top > 0) {
+                            array_unshift($blockLines[$b], ...array_fill(0, $top, $empty));
+                        }
+                        if ($bottom > 0) {
+                            array_push($blockLines[$b], ...array_fill(0, $bottom, $empty));
+                        }
                     })(),
                     default => array_push($blockLines[$b], ...array_fill(0, $diff, $empty)),
                 };

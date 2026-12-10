@@ -32,8 +32,7 @@ final class MouseEvent
         public readonly bool $alt = false,
         public readonly bool $ctrl = false,
         public readonly int $wheel = 0,
-    ) {
-    }
+    ) {}
 
     /**
      * Decode a raw terminal sequence into a button or wheel {@see MouseEvent}, or

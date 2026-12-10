@@ -46,7 +46,7 @@ CSS;
         $this->assertSame(['r' => 137, 'g' => 180, 'b' => 250], $rules['.header']->getColor()?->toRgb());
         $this->assertTrue($rules['.header']->getBold());
         $this->assertSame(1, $rules['.header']->getPadding()?->top);
-        $this->assertSame(2, $rules['.header']->getPadding()?->right);
+        $this->assertSame(2, $rules['.header']->getPadding()->right);
 
         $this->assertArrayHasKey('.modal', $rules);
         $this->assertSame(['r' => 30, 'g' => 30, 'b' => 46], $rules['.modal']->getBackground()?->toRgb());

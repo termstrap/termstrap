@@ -37,7 +37,7 @@ final class Ansi
 
                     return '';
                 },
-                $s
+                $s,
             );
         }
 
@@ -98,7 +98,7 @@ final class Ansi
             $i += \strlen($g);
         }
 
-        return $out.self::RESET;
+        return $out . self::RESET;
     }
 
     /**
@@ -109,7 +109,7 @@ final class Ansi
         $s = self::truncate($s, $width);
         $pad = $width - self::width($s);
 
-        return $pad > 0 ? $s.str_repeat(' ', $pad) : $s;
+        return $pad > 0 ? $s . str_repeat(' ', $pad) : $s;
     }
 
     /**
@@ -132,7 +132,7 @@ final class Ansi
         $left = intdiv($width - $w, 2);
         $right = $width - $w - $left;
 
-        return str_repeat($fill, $left).$s.str_repeat($fill, $right);
+        return str_repeat($fill, $left) . $s . str_repeat($fill, $right);
     }
 
     public static function stripReset(string $s): string
@@ -182,7 +182,7 @@ final class Ansi
                 } else {
                     foreach (self::hardSplit($word, $limit, $contMax) as $idx => $chunk) {
                         if ($idx > 0) {
-                            $lines[] = ([] === $lines ? '' : $continuationIndent).$current;
+                            $lines[] = ([] === $lines ? '' : $continuationIndent) . $current;
                             $limit = $contMax;
                         }
                         $current = $chunk;
@@ -192,11 +192,11 @@ final class Ansi
             }
 
             if ($curWidth + 1 + $wordWidth <= $limit) {
-                $current .= ' '.$word;
+                $current .= ' ' . $word;
                 continue;
             }
 
-            $lines[] = ([] === $lines ? '' : $continuationIndent).$current;
+            $lines[] = ([] === $lines ? '' : $continuationIndent) . $current;
             $limit = $contMax;
 
             // Skip leading bullet separator on a fresh wrapped line for cleaner visual alignment
@@ -210,7 +210,7 @@ final class Ansi
             } else {
                 foreach (self::hardSplit($word, $limit, $contMax) as $idx => $chunk) {
                     if ($idx > 0) {
-                        $lines[] = $continuationIndent.$current;
+                        $lines[] = $continuationIndent . $current;
                     }
                     $current = $chunk;
                 }
@@ -218,7 +218,7 @@ final class Ansi
         }
 
         if ('' !== $current || [] === $lines) {
-            $lines[] = ([] === $lines ? '' : $continuationIndent).$current;
+            $lines[] = ([] === $lines ? '' : $continuationIndent) . $current;
         }
 
         return $lines;

@@ -40,7 +40,7 @@ final class MigratedPrimitivesTest extends TestCase
         $sync = new Capabilities(synchronizedOutput: true);
         self::assertSame(
             TerminalEnhancer::SYNC_BEGIN . 'hello' . TerminalEnhancer::SYNC_END,
-            TerminalEnhancer::wrapSyncOutput('hello', $sync)
+            TerminalEnhancer::wrapSyncOutput('hello', $sync),
         );
     }
 
@@ -55,7 +55,7 @@ final class MigratedPrimitivesTest extends TestCase
         self::assertSame("line1\nline2", ImageOverlayCompositor::composite("line1\nline2", [], 80));
 
         $overlay = new ImageOverlay(0, 0, 10, 2, "\x1b_Ga=T,f=100,s=100,v=50;AAAA\x1b\\");
-        $out = ImageOverlayCompositor::composite("hello", [$overlay], 80);
+        $out = ImageOverlayCompositor::composite('hello', [$overlay], 80);
         self::assertStringContainsString(',c=10,r=3,C=1', $out);
     }
 

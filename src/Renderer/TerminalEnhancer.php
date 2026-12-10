@@ -87,7 +87,7 @@ final class TerminalEnhancer
             $ansi = (string) preg_replace(
                 '/(\x1b\[1;38;2;122;162;247m\x1b\[38;2;65;72;104m#\x1b\[m )(\x1b\[1;38;2;122;162;247m)([^\x1b\r\n]+)(\x1b\[m)/',
                 "$1\x1b[1;4:1;58:2::122:162:247;38;2;122;162;247m$3\x1b[59;24m$4",
-                $ansi
+                $ansi,
             );
         }
 
@@ -96,7 +96,7 @@ final class TerminalEnhancer
             $ansi = (string) preg_replace(
                 '/(\x1b\[1;38;2;192;202;245m\x1b\[38;2;65;72;104m##\x1b\[m )(\x1b\[1;38;2;192;202;245m)([^\x1b\r\n]+)(\x1b\[m)/',
                 "$1\x1b[1;4:4;58:2::122:162:247;38;2;192;202;245m$3\x1b[59;24m$4",
-                $ansi
+                $ansi,
             );
         }
 
@@ -105,7 +105,7 @@ final class TerminalEnhancer
             $ansi = (string) preg_replace(
                 '/(\x1b\]8;[^;\x1b]*;[^\x1b\x07]+(?:\x1b\\\\|\x07))\x1b\[4m/',
                 "$1\x1b[4:4;58:2::125:207:255m",
-                $ansi
+                $ansi,
             );
         }
 
@@ -142,7 +142,7 @@ final class TerminalEnhancer
                 $level = \strlen($m[2]);
                 $style = $m[3];
                 $title = trim($m[4]);
-                if ('' !== $title && isset($scales[$level])) {
+                if ('' !== $title) {
                     $out[] = $indent . $style . "\x1b]66;" . $scales[$level] . ';' . $title . "\x1b\\\x1b[m";
                     $out[] = '';
                     continue;
@@ -274,7 +274,7 @@ final class TerminalEnhancer
 
                     return $seq . \sprintf("\x1b[48;2;%d;%d;%dm \x1b[m", $bgR, $bgG, $bgB);
                 },
-                $ansi
+                $ansi,
             );
         }
 
@@ -302,7 +302,7 @@ final class TerminalEnhancer
 
                 return $seq . ' ';
             },
-            $ansi
+            $ansi,
         );
     }
 

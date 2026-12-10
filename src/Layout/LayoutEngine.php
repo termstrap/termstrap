@@ -257,7 +257,7 @@ final class LayoutEngine
             $borderH++;
         }
 
-        $lipglossW = $avail > 0 ? $avail : 1;
+        $lipglossW = $avail;
         $paddingH = $node->style->paddingLeft + $node->style->paddingRight;
         $contentW = $lipglossW - $borderH - $paddingH;
         if ($contentW < 1) {

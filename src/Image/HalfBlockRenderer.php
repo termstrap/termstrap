@@ -18,7 +18,7 @@ final class HalfBlockRenderer
         $origW = imagesx($img);
         $origH = imagesy($img);
 
-        if ($origW <= 0 || $origH <= 0 || $width <= 0) {
+        if ($width <= 0) {
             throw new RuntimeException("Invalid image dimensions: {$origW}x{$origH}");
         }
 
@@ -84,7 +84,7 @@ final class HalfBlockRenderer
                         $out .= '▀';
                         break;
 
-                    case $topSolid && !$btmSolid:
+                    case $topSolid:
                         $fgCode = self::fgEscape($topR, $topG, $topB, $colorMode);
                         if ($optimize) {
                             if (!$hasFG || $fgCode !== $lastFG) {
@@ -103,7 +103,7 @@ final class HalfBlockRenderer
                         $out .= '▀';
                         break;
 
-                    case !$topSolid && $btmSolid:
+                    case $btmSolid:
                         $fgCode = self::fgEscape($btmR, $btmG, $btmB, $colorMode);
                         if ($optimize) {
                             if (!$hasFG || $fgCode !== $lastFG) {
@@ -173,9 +173,15 @@ final class HalfBlockRenderer
     {
         $bright = ($r > 128 || $g > 128 || $b > 128);
         $code = 0;
-        if ($r >= 64) $code |= 1;
-        if ($g >= 64) $code |= 2;
-        if ($b >= 64) $code |= 4;
+        if ($r >= 64) {
+            $code |= 1;
+        }
+        if ($g >= 64) {
+            $code |= 2;
+        }
+        if ($b >= 64) {
+            $code |= 4;
+        }
 
         if ($isBg) {
             return ($bright ? 100 : 40) + $code;

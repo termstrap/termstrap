@@ -44,7 +44,7 @@ final class Shadow
 
         $contentWidth = Util::visualWidth($visible[0]);
         $effectiveShadow = $shadowSize;
-        if ($maxWidth > 0 && $contentWidth + $shadowSize > maxWidth) {
+        if ($maxWidth > 0 && $contentWidth + $shadowSize > $maxWidth) {
             $effectiveShadow = $maxWidth - $contentWidth;
             if ($effectiveShadow < 1) {
                 $effectiveShadow = 1;

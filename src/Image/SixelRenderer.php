@@ -117,7 +117,7 @@ final class SixelRenderer
                     }
                     if ($repeat > 3) {
                         $out .= sprintf('!%d%s', $repeat, $lastChar);
-                    } elseif ($repeat > 0) {
+                    } else {
                         $out .= str_repeat($lastChar, $repeat);
                     }
                     $out .= '$'; // Return to start of line

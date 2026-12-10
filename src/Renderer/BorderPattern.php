@@ -38,7 +38,7 @@ final readonly class BorderPattern
                 middleRight: '╣',
                 middle: '╬',
                 middleTop: '╦',
-                middleBottom: '╩'
+                middleBottom: '╩',
             ),
             'thick' => new self(
                 top: '━',
@@ -53,7 +53,7 @@ final readonly class BorderPattern
                 middleRight: '┫',
                 middle: '╋',
                 middleTop: '┳',
-                middleBottom: '┻'
+                middleBottom: '┻',
             ),
             'block' => new self(
                 top: '█',
@@ -68,7 +68,7 @@ final readonly class BorderPattern
                 middleRight: '█',
                 middle: '█',
                 middleTop: '█',
-                middleBottom: '█'
+                middleBottom: '█',
             ),
             'outer-half-block' => new self(
                 top: '▀',
@@ -103,7 +103,7 @@ final readonly class BorderPattern
                 middleRight: '|',
                 middle: '|',
                 middleTop: '|',
-                middleBottom: '|'
+                middleBottom: '|',
             ),
             'ascii' => new self(
                 top: '-',
@@ -118,7 +118,7 @@ final readonly class BorderPattern
                 middleRight: '+',
                 middle: '+',
                 middleTop: '+',
-                middleBottom: '+'
+                middleBottom: '+',
             ),
             'background', 'hidden', 'none' => new self(
                 top: ' ',
@@ -133,7 +133,7 @@ final readonly class BorderPattern
                 middleRight: ' ',
                 middle: ' ',
                 middleTop: ' ',
-                middleBottom: ' '
+                middleBottom: ' ',
             ),
             'dashed' => $rounded
                 ? new self(

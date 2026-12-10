@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Termstrap\Bridge\Symfony\Widget;
 
-use Termstrap\Bridge\Symfony\Hover;
-use Termstrap\Renderer\Ansi;
-use Termstrap\Terminal\Capabilities;
 use Symfony\Component\Tui\Ansi\AnsiUtils;
 use Symfony\Component\Tui\Render\RenderContext;
 use Symfony\Component\Tui\Widget\AbstractWidget;
+use Termstrap\Bridge\Symfony\Hover;
+use Termstrap\Renderer\Ansi;
+use Termstrap\Terminal\Capabilities;
 
 /**
  * A one-line tab bar, clickable per label.
@@ -38,8 +38,7 @@ final class TabBarWidget extends AbstractWidget implements Clickable, Hoverable
         private readonly array $labels,
         private readonly string $style = self::BAR,
         private readonly int $blankAfter = 0,
-    ) {
-    }
+    ) {}
 
     public function setActive(int $i): void
     {

@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Termstrap\Bridge\Symfony;
 
 use Symfony\Component\Tui\Style\Border;
-use Symfony\Component\Tui\Style\Color;
 use Symfony\Component\Tui\Style\Direction;
 use Symfony\Component\Tui\Style\Padding;
 use Symfony\Component\Tui\Style\Style;
 use Symfony\Component\Tui\Style\StyleSheet as TuiStyleSheet;
 use Termstrap\Css\CssMatcher;
 use Termstrap\Css\CssRule;
-use Termstrap\Css\MediaClause;
 
 /**
  * Bridges CSS stylesheets into Symfony Tui StyleSheet value objects.
@@ -38,9 +36,6 @@ final class CssToTuiStyleSheet
             }
 
             $style = self::createStyleFromDecls($rule->decls);
-            if ($style === null) {
-                continue;
-            }
 
             $minWidth = self::extractMinWidth($rule);
             if ($minWidth > 0) {
@@ -90,7 +85,7 @@ final class CssToTuiStyleSheet
     /**
      * @param list<array{property: string, value: string, important: bool}> $decls
      */
-    private static function createStyleFromDecls(array $decls): ?Style
+    private static function createStyleFromDecls(array $decls): Style
     {
         $color = null;
         $background = null;
@@ -275,7 +270,7 @@ final class CssToTuiStyleSheet
             $style = $style->withStrikethrough($strikethrough);
         }
         if ($faint !== null) {
-            $style = $style->withFaint($faint);
+            $style = $style->withDim($faint);
         }
         if ($hidden !== null) {
             $style = $style->withHidden($hidden);
@@ -315,7 +310,7 @@ final class CssToTuiStyleSheet
         }
 
         foreach ($cond->clauses as $clause) {
-            if ($clause instanceof MediaClause && $clause->minWidth > 0) {
+            if ($clause->minWidth > 0) {
                 return $clause->minWidth;
             }
         }

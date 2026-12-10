@@ -40,7 +40,7 @@ final class ITermRenderer
                 $size,
                 $width,
                 $height,
-                $payload
+                $payload,
             );
         }
 
@@ -48,7 +48,7 @@ final class ITermRenderer
             "\x1b]1337;File=inline=1;size=%d;width=%d;preserveAspectRatio=1:%s\x07\n",
             $size,
             $width,
-            $payload
+            $payload,
         );
     }
 }

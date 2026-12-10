@@ -30,7 +30,7 @@ final class PerformanceOptimizationsTest extends TestCase
 
         $doc = HTMLDocument::createFromString(
             '<div><a class="item">Idle</a><a class="item" data-tui-hover="1">Hovered</a></div>',
-            LIBXML_NOERROR
+            LIBXML_NOERROR,
         );
         $links = $doc->querySelectorAll('a.item');
         $this->assertSame(2, $links->length);
@@ -57,7 +57,7 @@ final class PerformanceOptimizationsTest extends TestCase
             . '<span id="hero-badge" class="badge">Hot</span>'
             . '<p class="lead">Hello</p>'
             . '</div>',
-            LIBXML_NOERROR
+            LIBXML_NOERROR,
         );
 
         $title = $doc->querySelector('h1.title:not(.muted)');

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 namespace Termstrap\Bridge\Symfony\Widget;
+
 use Symfony\Component\Tui\Event\CancelEvent;
 use Symfony\Component\Tui\Event\ChangeEvent;
 use Symfony\Component\Tui\Event\SubmitEvent;
@@ -23,7 +24,7 @@ use Symfony\Component\Tui\Widget\WidgetContext;
 final class FilterableListWidget extends ContainerWidget
 {
     private readonly InputWidget $input;
-    private readonly ContainerWidget $inputSlot;
+    private ContainerWidget $inputSlot;
     /** @var list<mixed> */
     private array $all = [];
     private bool $loading = false;
@@ -43,7 +44,7 @@ final class FilterableListWidget extends ContainerWidget
         $this->input = new InputWidget();
         $this->input->addStyleClass('fuzzy');
         $this->input->setPrompt("  \e[1;36m/\e[0m ");
-        $this->input->onInput(fn (string $data): bool => $this->intercept($data));
+        $this->input->onInput(fn(string $data): bool => $this->intercept($data));
         $this->inputSlot = new ContainerWidget();
         $this->add($this->inputSlot);
         $this->add($this->list);
@@ -129,7 +130,7 @@ final class FilterableListWidget extends ContainerWidget
     public function close(): void
     {
         if ($this->isOpen()) {
-            $this->inputSlot->remove($this->input);
+            $this->inputSlot->remove($this->input); // @phpstan-ignore property.uninitialized
         }
         $this->input->setValue('');
         $this->list->setItems($this->all);
@@ -144,7 +145,7 @@ final class FilterableListWidget extends ContainerWidget
 
     public function isOpen(): bool
     {
-        return [] !== $this->inputSlot->all();
+        return [] !== $this->inputSlot->all(); // @phpstan-ignore property.uninitialized
     }
 
     protected function onAttach(WidgetContext $context): void
@@ -157,9 +158,9 @@ final class FilterableListWidget extends ContainerWidget
         if ($this->input->hasListeners(ChangeEvent::class)) {
             return;
         }
-        $this->input->onChange(fn (ChangeEvent $e) => $this->refilter());
-        $this->input->onSubmit(fn (SubmitEvent $e) => $this->list->select());
-        $this->input->onCancel(fn (CancelEvent $e) => $this->close());
+        $this->input->onChange(fn(ChangeEvent $e) => $this->refilter());
+        $this->input->onSubmit(fn(SubmitEvent $e) => $this->list->select());
+        $this->input->onCancel(fn(CancelEvent $e) => $this->close());
     }
 
     private function refilter(): void

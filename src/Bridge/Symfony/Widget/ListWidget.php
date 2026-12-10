@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Termstrap\Bridge\Symfony\Widget;
 
-use Termstrap\Bridge\Symfony\Hover;
 use Symfony\Component\Tui\Ansi\AnsiUtils;
 use Symfony\Component\Tui\Input\Key;
 use Symfony\Component\Tui\Render\RenderContext;
@@ -13,6 +12,7 @@ use Symfony\Component\Tui\Widget\FocusableInterface;
 use Symfony\Component\Tui\Widget\FocusableTrait;
 use Symfony\Component\Tui\Widget\KeybindingsTrait;
 use Symfony\Component\Tui\Widget\VerticallyExpandableInterface;
+use Termstrap\Bridge\Symfony\Hover;
 
 /**
  * A scrolling list of pre-formatted, possibly multi-line rows.
@@ -46,9 +46,7 @@ final class ListWidget extends AbstractWidget implements FocusableInterface, Ver
     /**
      * @param \Closure(mixed $item, bool $selected, int $cols): list<string> $row
      */
-    public function __construct(private readonly \Closure $row)
-    {
-    }
+    public function __construct(private readonly \Closure $row) {}
 
     /**
      * Replace the items; the selection index is kept (clamped), not reset.

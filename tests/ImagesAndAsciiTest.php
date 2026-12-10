@@ -13,7 +13,6 @@ use Termstrap\Image\HalfBlockRenderer;
 use Termstrap\Image\ITermRenderer;
 use Termstrap\Image\KittyRenderer;
 use Termstrap\Image\SixelRenderer;
-use Termstrap\StickyRegion;
 use Termstrap\Termstrap;
 
 final class ImagesAndAsciiTest extends TestCase

@@ -17,8 +17,7 @@ final readonly class Capabilities
         public bool $styledUnderlines = false,
         public bool $kittyTextSizing = false,
         public string $terminalName = 'unknown',
-    ) {
-    }
+    ) {}
 
     public static function detect(?string $protocolHint = null): self
     {
@@ -98,21 +97,5 @@ final readonly class Capabilities
         }
 
         return '';
-    }
-
-    private static function override(string $name): ?bool
-    {
-        $raw = strtolower(self::env($name));
-        if ('' === $raw) {
-            return null;
-        }
-        if (\in_array($raw, ['1', 'true', 'yes', 'on'], true)) {
-            return true;
-        }
-        if (\in_array($raw, ['0', 'false', 'no', 'off'], true)) {
-            return false;
-        }
-
-        return null;
     }
 }
