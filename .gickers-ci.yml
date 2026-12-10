@@ -4,11 +4,9 @@ stages:
 
 variables:
   COMPOSER_ALLOW_SUPERUSER: "1"
-  COMPOSER_HOME: "/tmp/composer"
-  COMPOSER_CACHE_DIR: "/tmp/composer/cache"
 
 .php-base:
-  image: dunglas/frankenphp:1-php8.4-bookworm
+  image: php:8.4-cli
 
 lint:php:
   stage: lint
@@ -18,20 +16,16 @@ lint:php:
 
 test:phpunit:
   stage: test
-  image: thecodingmachine/php:8.4-v4-cli
+  extends: .php-base
   before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git unzip libpng-dev libjpeg62-turbo-dev libfreetype6-dev >/dev/null
+    - docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null && docker-php-ext-install -j"$(nproc)" gd >/dev/null
     - |
-      export COMPOSER_HOME=/tmp/composer
-      export COMPOSER_CACHE_DIR=/tmp/composer/cache
       if [ ! -f vendor/autoload.php ]; then
-        if command -v composer >/dev/null 2>&1; then
-          composer install --no-interaction --no-progress
-        else
-          php -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');"
-          php /tmp/composer-setup.php --install-dir=/tmp --filename=composer.phar
-          rm -f /tmp/composer-setup.php
-          php /tmp/composer.phar install --no-interaction --no-progress
-        fi
+        php -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');"
+        php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
+        rm -f /tmp/composer-setup.php
+        composer install --no-interaction --no-progress
       fi
   script:
     - ./vendor/bin/phpunit
