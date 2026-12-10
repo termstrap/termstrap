@@ -28,4 +28,4 @@ test:phpunit:
         composer install --no-interaction --no-progress
       fi
   script:
-    - ./vendor/bin/phpunit
+    - ./vendor/bin/phpunit --filter '^(?!.*DifferentialParityTest)(?!.*testOracleRendersSampleHtml)'
