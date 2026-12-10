@@ -6,7 +6,7 @@ variables:
   COMPOSER_ALLOW_SUPERUSER: "1"
 
 .php-base:
-  image: php:8.4-cli
+  image: php:8.4-cli-alpine
 
 lint:php:
   stage: lint
@@ -18,7 +18,7 @@ test:phpunit:
   stage: test
   extends: .php-base
   before_script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git unzip libpng-dev libjpeg62-turbo-dev libfreetype6-dev >/dev/null
+    - apk add --no-cache git unzip libpng-dev libjpeg-turbo-dev freetype-dev >/dev/null
     - docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null && docker-php-ext-install -j"$(nproc)" gd >/dev/null
     - |
       if [ ! -f vendor/autoload.php ]; then
