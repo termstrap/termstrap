@@ -10,6 +10,3 @@ parameters:
         -
             identifier: method.alreadyNarrowedType
             path: tests/*
-        -
-            identifier: staticMethod.alreadyNarrowedType
-            path: tests/*

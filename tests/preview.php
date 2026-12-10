@@ -48,7 +48,7 @@ function stripBgAndEmptyEdgeLines(string $ansi, bool $stripBg = true): string
     }
 
     $lines = explode("\n", $ansi);
-    $isBlank = static fn (string $line): bool => trim((string) preg_replace('/\x1b\[[0-9;]*m/', '', $line)) === '';
+    $isBlank = static fn(string $line): bool => trim((string) preg_replace('/\x1b\[[0-9;]*m/', '', $line)) === '';
 
     while ($lines !== [] && $isBlank($lines[0])) {
         array_shift($lines);
@@ -57,7 +57,7 @@ function stripBgAndEmptyEdgeLines(string $ansi, bool $stripBg = true): string
         array_pop($lines);
     }
 
-    return implode("\n", array_map(static fn (string $l): string => rtrim($l, ' '), $lines));
+    return implode("\n", array_map(static fn(string $l): string => rtrim($l, ' '), $lines));
 }
 
 function renderSourceBlock(string $label, string $code, string $lang, int $width): void

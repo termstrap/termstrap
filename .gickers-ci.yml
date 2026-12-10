@@ -16,7 +16,7 @@ cache:
     - var/cache/
 
 .php-base:
-  image: registry.codes.sh/duck/termstrap/php-ci:8.4
+  image: registry.gits.run/termstrap/termstrap/php-ci:8.4
 
 .php-env:
   extends: .php-base
