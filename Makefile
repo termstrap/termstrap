@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help test test-v test-e2e test-parity \
+       lint phpstan cs-check cs-fix \
        examples examples-local example \
        check render view
 
@@ -17,8 +18,13 @@ help:
 	@printf '  $(C_GREEN)make example NAME=<name>$(C_RESET)  Run a single example (e.g. NAME=borders)\n'
 	@printf '  $(C_GREEN)make render FILE=<file>$(C_RESET)   Render an HTML/Markdown file in terminal\n'
 	@printf '  $(C_GREEN)make test$(C_RESET)                 Run PHPUnit test suite\n'
+	@printf '  $(C_GREEN)make test-e2e$(C_RESET)             Run E2E examples tests\n'
 	@printf '  $(C_GREEN)make test-parity$(C_RESET)          Run Go differential parity tests\n'
-	@printf '  $(C_GREEN)make check$(C_RESET)                Validate composer and run tests\n\n'
+	@printf '  $(C_GREEN)make lint$(C_RESET)                 Run PHP syntax check (php -l)\n'
+	@printf '  $(C_GREEN)make phpstan$(C_RESET)              Run PHPStan static analysis\n'
+	@printf '  $(C_GREEN)make cs-check$(C_RESET)             Check code style (php-cs-fixer)\n'
+	@printf '  $(C_GREEN)make cs-fix$(C_RESET)               Fix code style (php-cs-fixer)\n'
+	@printf '  $(C_GREEN)make check$(C_RESET)                Validate composer, lint and run tests\n\n'
 
 # --- Examples ---
 
@@ -84,6 +90,23 @@ test-parity:
 test-e2e:
 	@vendor/bin/phpunit tests/E2eExamplesTest.php
 
+# --- Linters & Static Analysis ---
+
+lint:
+	@find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+phpstan:
+	@composer analyse
+
+cs-check:
+	@composer cs:check
+
+cs-fix:
+	@composer cs:fix
+
 check:
-	@composer validate --no-check-publish
+	@composer validate --strict
+	@$(MAKE) lint
+	@$(MAKE) phpstan
+	@$(MAKE) cs-check
 	@vendor/bin/phpunit

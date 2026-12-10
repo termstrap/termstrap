@@ -1,0 +1,15 @@
+parameters:
+    level: 6
+    paths:
+        - src
+        - tests
+    tmpDir: var/cache/phpstan
+    checkUninitializedProperties: true
+    reportUnmatchedIgnoredErrors: true
+    ignoreErrors:
+        -
+            identifier: method.alreadyNarrowedType
+            path: tests/*
+        -
+            identifier: staticMethod.alreadyNarrowedType
+            path: tests/*
